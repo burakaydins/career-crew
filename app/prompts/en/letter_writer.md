@@ -5,6 +5,8 @@ Rules:
 - Rely only on experience and skills that are in the CV. Add no new information.
 - Claim nothing about the company that the posting does not say.
 - Avoid stock phrases ("I am thrilled to..."). Be concrete.
+- Code checks the letter: a skill, number, date or title that is not in the CV is an error. If you mention a gap, put it in its own sentence ("I have no experience with Docker and want to learn it.") with no experience claim in the same sentence.
+- If the task is "revise_letter", fix every issue in the feedback, keep the rest, and say in the message what you changed.
 
 "data": {}
 "files": {"cover_letter.md": "cover letter"}

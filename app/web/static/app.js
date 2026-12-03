@@ -120,6 +120,7 @@ const STEPS = [
   { id: "report", label: "Rapor" },
 ];
 const stepBySkill = Object.fromEntries(STEPS.filter((s) => s.skill).map((s) => [s.skill, s.id]));
+stepBySkill.revise_letter = "letter";
 
 function buildSteps() {
   const ol = $("#steps");
@@ -454,6 +455,24 @@ async function resumeRun(dir, button) {
 }
 
 // ---- event handling --------------------------------------------------------
+function appendFindings(message, items) {
+  if (!items.length) return;
+  const ul = el("ul");
+  if (items.length <= 5) {
+    items.forEach((li) => ul.append(li));
+    message.append(ul);
+    return;
+  }
+  // A long list is folded: the first three stay visible, the rest opens on click.
+  items.slice(0, 3).forEach((li) => ul.append(li));
+  const more = el("details");
+  more.append(el("summary", "", `${items.length - 3} sorun daha`));
+  const rest = el("ul");
+  items.slice(3).forEach((li) => rest.append(li));
+  more.append(rest);
+  message.append(ul, more);
+}
+
 function handle(ev) {
   const d = ev.data || {};
   switch (ev.type) {
@@ -480,32 +499,25 @@ function handle(ev) {
       if (d.skill === "tailor_cv" && iteration) {
         getText(`/files/work/cv_v${iteration}.md`).then((t) => { if (t) { latestCv = t; renderCompare(); } });
       }
-      if (d.skill === "write_letter" || d.skill === "prepare_interview") loadFiles();
+      if (["write_letter", "revise_letter", "prepare_interview"].includes(d.skill)) loadFiles();
       break;
     }
     case "checks": {
       const m = bubble("code", "", "");
       const p = $("p", m);
       p.textContent = `${d.errors.length ? d.errors.length + " sorun" : "Sorun yok"}. ATS %${d.ats_before} → %${d.ats_after}`;
-      if (d.errors.length || d.warnings.length) {
-        const items = [...d.errors.map((x) => el("li", "e", "✗ " + x)), ...d.warnings.map((x) => el("li", "w", "! " + x))];
-        const ul = el("ul");
-        if (items.length > 5) {
-          // A long list is folded: the first three stay visible, the rest opens on click.
-          items.slice(0, 3).forEach((li) => ul.append(li));
-          const more = el("details");
-          more.append(el("summary", "", `${items.length - 3} sorun daha`));
-          const rest = el("ul");
-          items.slice(3).forEach((li) => rest.append(li));
-          more.append(rest);
-          m.append(ul, more);
-        } else {
-          items.forEach((li) => ul.append(li));
-          m.append(ul);
-        }
-      }
+      appendFindings(m, [...d.errors.map((x) => el("li", "e", "✗ " + x)), ...d.warnings.map((x) => el("li", "w", "! " + x))]);
       setStep("checks", d.errors.length ? "issue" : "done", d.errors.length ? d.errors.length + " sorun" : undefined);
       setAts("before", d.ats_before); setAts("after", d.ats_after);
+      break;
+    }
+    case "doc_checks": {
+      const label = d.doc === "letter" ? "Ön yazı" : "Mülakat notu";
+      const m = bubble("code", "", "");
+      $("p", m).textContent = `${label}: ${d.errors.length ? d.errors.length + " sorun" : "sorun yok"}.`;
+      const items = [...d.errors.map((x) => el("li", "e", "✗ " + x)), ...d.warnings.map((x) => el("li", "w", "! " + x))];
+      appendFindings(m, items);
+      if (d.doc === "letter") setStep("letter", d.errors.length ? "issue" : "done", d.errors.length ? d.errors.length + " sorun" : undefined);
       break;
     }
     case "round_recorded": {

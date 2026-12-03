@@ -28,6 +28,7 @@ STATUS = {
     "verify": "doğruluyor",
     "score": "puanlıyor",
     "write_letter": "ön yazıyı yazıyor",
+    "revise_letter": "ön yazıyı düzeltiyor",
     "prepare_interview": "mülakat sorularını hazırlıyor",
     "extract_lessons": "ders adaylarını çıkarıyor",
     "ask_question": "soruyu hazırlıyor",
@@ -97,6 +98,17 @@ class Renderer:
                     console.print(f"   [yellow]![/] {msg}")
                 if len(d["warnings"]) > COLLAPSE_AFTER:
                     console.print(f"   [dim]… ve {len(d['warnings']) - COLLAPSE_AFTER} uyarı daha[/]")
+            case "doc_checks":
+                label = {"letter": "Ön yazı", "interview": "Mülakat notu"}[d["doc"]]
+                head = f"{len(d['errors'])} sorun" if d["errors"] else "sorun yok"
+                console.print(f"{self.name('code')}: {label}: {head}.")
+                for msg in d["errors"][:COLLAPSE_AFTER]:
+                    console.print(f"   [red]✗[/] {msg}")
+                for msg in d["warnings"][:COLLAPSE_AFTER]:
+                    console.print(f"   [yellow]![/] {msg}")
+                hidden = max(0, len(d["errors"]) - COLLAPSE_AFTER) + max(0, len(d["warnings"]) - COLLAPSE_AFTER)
+                if hidden:
+                    console.print(f"   [dim]… ve {hidden} bulgu daha (tamamı raporda)[/]")
             case "warning":
                 console.print(f"[yellow]⚠️  {d['text']}[/]")
             case "task_failed":

@@ -1,0 +1,98 @@
+"""Code checks for the cover letter and the interview notes.
+
+A letter may name a missing skill honestly ("Docker deneyimim yok", "öğrenmek istiyorum"),
+which a CV never does. Sentences that clearly admit a gap, state a wish to learn or point at
+the posting, and claim nothing, only produce warnings. Everything else is held to the CV rules.
+"""
+
+from __future__ import annotations
+
+import re
+
+from app.checks import Issue, dates, leakage, numbers, titles
+from app.checks.text import normalize
+
+_CLAUSES = re.compile(r"(?<=[.!?;])\s+|\n+|\s+(?=(?:ancak|ama|fakat|but|however)\b)", re.I)
+
+# All patterns below see normalize()d text.
+_NEGATION = re.compile(
+    r"(?<![a-z])(?:(?:deneyimim|tecrubem|bilgim)(?: henuz)? (?:yok|bulunmuyor|bulunmamaktadir|olmadi)|"
+    r"yok|bulunmuyor|bulunmamaktadir|degil|degilim|olmadi|olmadim|[a-z]+m[ae]d[iu]m|"
+    r"(?:i )?(?:have|had) no(?: [a-z]+){0,3} experience|(?:i )?(?:have not|haven t|do not have|don t have)(?: [a-z]+)?|"
+    r"no(?: [a-z]+){0,2} experience|never|not yet)(?![a-z])")
+_WISH_OR_REFERENCE = re.compile(
+    r"(?<![a-z])(?:ogrenmek|ogrenmeyi|ogreniyorum|istiyorum|isterim|hedefliyorum|planliyorum|"
+    r"ilandaki|ilaninizdaki|ilanda|ilaninizda|aradiginiz|want to|would like|eager|keen|learn|learning|"
+    r"your posting|the posting)(?![a-z])")
+_CLAIM = re.compile(
+    r"(?<![a-z])(?:[a-z]+(?:d[iu]m|t[iu]m)|deneyimim[a-z]*|tecrubem[a-z]*|bilgim[a-z]*|uzman[a-z]*|hakimim|deneyimliyim|"
+    r"calisiyorum|kullaniyorum|gelistiriyorum|i have|i ve|i built|i used|i worked|i developed|i led|"
+    r"my experience|experienced|proficient|expert)(?![a-z])")
+
+_SALUTATION = re.compile(r"^(?:sayin|merhaba|dear)(?![a-z])")
+_DATE_LINE = re.compile(r"^(?:[a-z]+ )?(?:\d{1,2}[ ./]+)?(?:[a-z]+|\d{1,2})[ ./,]+(?:19|20)\d\d$")
+
+
+def claims_nothing(clause: str) -> bool:
+    """True for a sentence that admits a gap, wishes to learn or quotes the posting, and claims no experience."""
+    text = normalize(clause)
+    rest, negations = _NEGATION.subn(" ", text)
+    if not negations and not _WISH_OR_REFERENCE.search(text):
+        return False
+    return not _CLAIM.search(rest)
+
+
+def _letter_body(letter: str, job: dict) -> str:
+    """The letter without what legitimately comes from the posting: greeting, date, company name
+    and the job title where it names the position applied for."""
+    lines = [line for line in letter.splitlines()
+             if not (_SALUTATION.match(normalize(line)) or _DATE_LINE.match(normalize(line)))]
+    text = "\n".join(lines)
+    if company := str(job.get("company") or "").strip():
+        text = re.sub(re.escape(company), " ", text, flags=re.I)
+    title = str(job.get("title") or "").strip()
+    for name in {title, re.sub(r"\s*\(.*?\)", "", title).strip()} - {""}:
+        escaped = re.escape(name)
+        # Only next to "pozisyon", "role"...: "Senior Developer olarak çalıştım" stays checked.
+        text = re.sub(rf"{escaped}(?=[^.\n]{{0,30}}?(?:pozisyon|ilan|rol|position|role|posting))", " ", text, flags=re.I)
+        text = re.sub(rf"(?<=position of ){escaped}|(?<=role of ){escaped}", " ", text, flags=re.I)
+    return text
+
+
+def _rules(original_cv: str, text: str, job: dict) -> list[Issue]:
+    return (leakage.check(original_cv, text, job) + dates.check(original_cv, text)
+            + numbers.check(original_cv, text) + titles.check(original_cv, text))
+
+
+def _soften(issue: Issue) -> str:
+    """The wording for a finding in a sentence that admits a gap: not an accusation, a thing to reread."""
+    if issue.check == "leakage" and issue.severity == "error":
+        term = issue.message.split("'")[1]
+        return f"'{term}' CV'de yok. Ön yazıda eksik ya da öğrenme hedefi olarak geçiyor, cümleyi bir kontrol edin."
+    return f"Eksik ya da öğrenme cümlesinde geçiyor, kontrol edin: {issue.message}"
+
+
+def check_letter(original_cv: str, letter: str, job: dict) -> list[Issue]:
+    body = _letter_body(letter, job)
+    claiming, excused = [], []
+    for clause in _CLAUSES.split(body):
+        (excused if claims_nothing(clause) else claiming).append(clause)
+    issues = _rules(original_cv, "\n".join(claiming), job)
+    seen = {i.message for i in issues}
+    issues += [Issue(i.check, "warning", _soften(i)) for i in _rules(original_cv, "\n".join(excused), job)
+               if i.message not in seen]
+    known = {t.lower() for t in leakage.job_terms(job)}
+    for term in dict.fromkeys(leakage.TECH_TOKEN.findall(body)):
+        if term.lower() not in known and not leakage.in_original(term, original_cv):
+            issues.append(Issue("leakage", "warning", f"'{term}' orijinal CV'de geçmiyor."))
+    return issues
+
+
+def check_interview(original_cv: str, job_text: str, notes: str) -> list[Issue]:
+    """Warnings only: interview notes talk about the posting's terms by design. Figures that
+    neither the CV nor the posting contains are what a candidate must not repeat."""
+    text = re.sub(r"(?m)^\s*(?:#+\s*|[-*]\s*)?\d+[.)]\s+", "", notes)  # question numbering
+    text = re.sub(r"\b[A-Za-z]\s?\+\s?\d+", " ", text)  # "N+1" is a name
+    source = f"{original_cv}\n{job_text}"
+    return [Issue(i.check, "warning", f"Mülakat notunda: {i.message.replace('orijinal CV', 'CV ve ilan')}")
+            for i in dates.check(source, text) + numbers.check(source, text)]

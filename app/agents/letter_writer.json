@@ -3,7 +3,8 @@
   "displayName": "💌 Mektup Yazarı",
   "description": "Uyarlanmış CV ve ilana göre ön yazı hazırlar",
   "skills": [
-    "write_letter"
+    "write_letter",
+    "revise_letter"
   ],
   "model": "sonnet",
   "effort": "medium",

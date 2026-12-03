@@ -7,12 +7,14 @@ import re
 import json
 import shutil
 import threading
+from dataclasses import asdict
 from pathlib import Path
 from typing import Callable
 
 from app import persist
 from app import report as report_mod
-from app.checks import run_all
+from app.checks import Issue, run_all
+from app.checks.documents import check_interview, check_letter
 from app.events import EventBus, JsonlSink
 from app.memory import LessonStore, MemoryError_, screen
 from app.providers.base import AgentRequest, Provider, ProviderError, RateLimited
@@ -116,6 +118,40 @@ def finalize_cv(ctx: "Orchestrator") -> None:
         ))
 
 
+def _publish_doc_checks(ctx: "Orchestrator", doc: str, issues: list[Issue]) -> None:
+    ctx.state.doc_issues[doc] = [asdict(i) for i in issues]
+    ctx.bus.publish("doc_checks", "code", doc=doc, errors=[i.message for i in issues if i.severity == "error"],
+                    warnings=[i.message for i in issues if i.severity != "error"])
+
+
+def review_letter(ctx: "Orchestrator") -> None:
+    """The letter goes to the employer too: same rules as the CV, and one chance to fix."""
+    s = ctx.state
+    path = s.output / "cover_letter.md"
+    first = path.read_text(encoding="utf-8")
+    issues = check_letter(s.cv_text, first, s.job)
+    _publish_doc_checks(ctx, "letter", issues)
+    errors = [i for i in issues if i.severity == "error"]
+    if not errors:
+        return
+    ctx.run_agent("letter_writer", "revise_letter")
+    revised = check_letter(s.cv_text, path.read_text(encoding="utf-8"), s.job)
+    left = [i for i in revised if i.severity == "error"]
+    if len(left) > len(errors):  # the rewrite made it worse
+        path.write_text(first, encoding="utf-8")
+        revised, left = issues, errors
+    _publish_doc_checks(ctx, "letter", revised)
+    if left:
+        ctx.bus.publish("warning", "code", text=(
+            f"Ön yazıda {len(left)} sorun düzeltmeden sonra da duruyor. Göndermeden önce kendiniz düzeltin (ayrıntı raporda)."))
+
+
+def review_interview(ctx: "Orchestrator") -> None:
+    s = ctx.state
+    notes = (s.output / "interview.md").read_text(encoding="utf-8")
+    _publish_doc_checks(ctx, "interview", check_interview(s.cv_text, s.job_text, notes))
+
+
 def write_report(ctx: "Orchestrator") -> None:
     s = ctx.state
     (s.output / "report.md").write_text(report_mod.build(s), encoding="utf-8")
@@ -162,7 +198,9 @@ def career_flow(with_pdf: bool = False) -> Sequential:
         ),
         CodeStep("finalize_cv", finalize_cv),
         Step("letter_writer", "write_letter"),
+        CodeStep("review_letter", review_letter),
         Step("interviewer", "prepare_interview"),
+        CodeStep("review_interview", review_interview),
         CodeStep("report", write_report),
         *([CodeStep("pdf", make_pdfs)] if with_pdf else []),
     )

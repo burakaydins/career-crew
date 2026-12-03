@@ -201,6 +201,10 @@ SCRIPT: dict[str, list[dict]] = {
         "message": "Ön yazı hazır → output/cover_letter.md. Docker eksiği açıkça yazıldı.",
         "files": {"cover_letter.md": LETTER},
     }],
+    "revise_letter": [{
+        "message": "Ön yazı düzeltildi → output/cover_letter.md.",
+        "files": {"cover_letter.md": LETTER},
+    }],
     "prepare_interview": [{
         "message": "8 soru hazır → output/interview.md. Docker için dürüst cevap önerildi.",
         "files": {"interview.md": INTERVIEW},

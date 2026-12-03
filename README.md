@@ -294,6 +294,10 @@ Kontrol üç aşamada yapılıyor. Önce CV Yazarı her maddeyi orijinal CV'den 
 
 Türkçe sondan eklemeli olduğu için `leakage`, `ats` ve `titles` kuralları kelimenin ekli hâllerini de tanıyor: ilanda "mikroservis" varsa "mikroservislerle" ya da "mikroservisleştirme" de yakalanıyor. Bunun için kütüphane kullanmadım, kapalı bir ek listesi var ([stem.py](app/checks/stem.py)). İki yönde farklı davranıyor: yeni CV'de arama geniş, "orijinal CV'de zaten var" demek için ise yalnızca çoğul, iyelik ve hâl ekleri sayılıyor. Yazıyla yazılan sayılar da sadece "yıl", "kat", "kişi" gibi bir birimden önce rakama çevriliyor. Listede olmayan bir ek ya da kalıp gözden kaçabilir, Doğrulayıcı ajan bunun için de duruyor.
 
+### Ön yazı ve mülakat notu
+
+Ön yazı da işverene gidiyor, o yüzden aynı sızıntı, rakam, tarih ve unvan kuralları ona da uygulanıyor ([documents.py](app/checks/documents.py)). Hata varsa Mektup Yazarı bulgularla birlikte mektubu bir kez daha yazıyor. Yine kalırsa ekranda ve raporda söyleniyor, mektup sizin düzeltmenizi bekliyor. CV'den farklı olarak mektupta eksiği açıkça söyleyebilirsiniz: "Docker deneyimim yok" ya da "öğrenmek istiyorum" gibi, içinde deneyim iddiası olmayan cümleler yalnızca uyarı veriyor. Bu ayrım kalıplarla yapılıyor, her cümle biçimini tanıyamaz. Mülakat notunda ilan terimleri doğal olarak geçtiği için sadece CV'de ve ilanda olmayan rakam ve süreler uyarı olarak gösteriliyor.
+
 ## Mimari
 
 ```mermaid
@@ -355,7 +359,7 @@ Görev durumlarını A2A'dan aldım: `submitted → working → completed / reje
 | `app/events.py` | Event Bus ve `events.jsonl` kaydı |
 | `app/registry.py` | Agent Card'ları ve seçilen dildeki promptları yükler |
 | `app/providers/` | `mock`, `claude_code`, `api` ve ortak JSON zarfı ayrıştırıcısı |
-| `app/checks/` | `coverage`, `evidence`, `leakage`, `dates`, `numbers`, `titles`, `structure`, `ats` |
+| `app/checks/` | `coverage`, `evidence`, `leakage`, `dates`, `numbers`, `titles`, `structure`, `ats`, ön yazı için `documents` |
 | `app/report.py` | `report.md`: skorlar, turlar, açık sorunlar, değişiklikler |
 | `app/memory.py` | Dersler: eleme kuralları, `memory/lessons.json`, prompt bölümü |
 | `app/persist.py` | `work/state.json`: durumu kaydetme ve geri yükleme |

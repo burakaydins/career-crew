@@ -39,6 +39,7 @@ class RunState:
     lesson_candidates: list[dict] = field(default_factory=list)
     lesson_rejected: list[dict] = field(default_factory=list)
     saved_lessons: list[str] = field(default_factory=list)  # not persisted
+    doc_issues: dict[str, list[dict]] = field(default_factory=dict)  # code findings of "letter" and "interview"
     turn: dict = field(default_factory=dict)  # current mock-interview turn, not persisted
 
     @property
@@ -57,7 +58,7 @@ class RunState:
 # Tag names of the user prompt, in English for the English prompt set.
 TAGS_EN = {
     "ilan": "job_posting", "duzeltme": "correction", "onceki_okuma": "previous_reading",
-    "orijinal_cv": "original_cv", "ilan_ozeti": "job_summary", "onceki_cv": "previous_cv",
+    "orijinal_cv": "original_cv", "onceki_mektup": "previous_letter", "ilan_ozeti": "job_summary", "onceki_cv": "previous_cv",
     "geri_bildirim": "feedback", "yeni_cv": "new_cv", "kod_kontrolleri": "code_checks",
     "cv": "cv", "cvde_olmayan_ilan_terimleri": "posting_terms_missing_from_cv",
     "kullanici_duzeltmesi": "user_correction", "turlar": "rounds", "kayitli_dersler": "saved_lessons",
@@ -211,6 +212,19 @@ def apply_write_letter(s: RunState, r: AgentResult) -> None:
     (s.output / "cover_letter.md").write_text(_require_file(r, "cover_letter.md"), encoding="utf-8")
 
 
+def prompt_revise_letter(s: RunState) -> str:
+    errors = [i["message"] for i in s.doc_issues.get("letter", []) if i["severity"] == "error"]
+    return "\n\n".join([
+        _t(s, "Görev: revise_letter. Kod kontrolünün bulduğu sorunları düzelterek ön yazıyı yeniden yaz.",
+           "Task: revise_letter. Rewrite the cover letter, fixing every problem the code check found."),
+        _block(s, "orijinal_cv", s.cv_text),
+        _block(s, "ilan_ozeti", _json(s.job)),
+        _block(s, "cv", s.cv),
+        _block(s, "onceki_mektup", (s.output / "cover_letter.md").read_text(encoding="utf-8")),
+        _block(s, "geri_bildirim", "\n".join(f"- {x}" for x in errors)),
+    ])
+
+
 def prompt_prepare_interview(s: RunState) -> str:
     missing = s.checks.missing_keywords if s.checks else []
     return "\n\n".join([
@@ -327,6 +341,7 @@ SKILLS: dict[str, tuple[Callable[[RunState], str], Callable[[RunState, AgentResu
     "verify": (prompt_verify, apply_verify),
     "score": (prompt_score, apply_score),
     "write_letter": (prompt_write_letter, apply_write_letter),
+    "revise_letter": (prompt_revise_letter, apply_write_letter),
     "prepare_interview": (prompt_prepare_interview, apply_prepare_interview),
     "extract_lessons": (prompt_extract_lessons, apply_extract_lessons),
     "ask_question": (prompt_ask_question, apply_ask_question),

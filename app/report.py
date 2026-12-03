@@ -53,6 +53,11 @@ def build(s: RunState) -> str:
     if s.missing:
         lines += ["## İşe Alım Müdürünün Eksikleri", ""] + [f"- {m}" for m in s.missing] + [""]
 
+    for doc, heading in (("letter", "Ön Yazı Kontrolü"), ("interview", "Mülakat Notu Kontrolü")):
+        if found := s.doc_issues.get(doc):
+            lines += [f"## {heading}", ""]
+            lines += [f"- **{i['check']}** ({i['severity']}): {i['message']}" for i in found] + [""]
+
     added, removed = changes(s.cv_text, s.cv)
     lines += ["## Değişiklikler", ""]
     lines += [f"- ➕ {x[2:]}" for x in added] + [f"- ➖ {x[2:]}" for x in removed]
