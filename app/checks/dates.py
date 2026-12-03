@@ -6,6 +6,7 @@ import datetime as dt
 import re
 
 from app.checks import Issue
+from app.checks.spelled import to_digits
 from app.checks.text import normalize
 
 YEAR = re.compile(r"(?<!\d)(19[5-9]\d|20\d\d)(?!\d)")
@@ -20,7 +21,7 @@ def years(text: str) -> set[str]:
 
 
 def years_claims(text: str) -> list[float]:
-    return [float(n) for n in YEARS_CLAIM.findall(normalize(text))]
+    return [float(n) for n in YEARS_CLAIM.findall(to_digits(normalize(text)))]
 
 
 def experience_span(cv: str, today: dt.date | None = None) -> int | None:
@@ -49,7 +50,10 @@ def check(original_cv: str, new_cv: str, today: dt.date | None = None) -> list[I
     ]
     original_claims = years_claims(original_cv)
     limit = max(original_claims) if original_claims else experience_span(original_cv, today)
-    if limit is not None:
+    if limit is None:  # nothing in the original supports any length of experience
+        issues += [Issue("dates", "error", f"'{n:g} yıl' iddiasını destekleyen süre ya da tarih aralığı orijinal CV'de yok.")
+                   for n in sorted(set(years_claims(new_cv)))]
+    else:
         for n in sorted(set(years_claims(new_cv))):
             if n > limit:
                 issues.append(Issue("dates", "error",

@@ -311,6 +311,17 @@ Ders sistemi, limit dolunca duraklat/devam et, PDF çıktı.
 ### M4: Vitrin ✅
 Replay modu (`career-crew replay`, web geçmiş listesi), canlı deneme mülakatı (`career-crew mulakat`, web sohbet sayfası, `ask_question` ve `evaluate_answer` skill'leri), web arayüzü GIF'i (başsız Chrome ile), yayın öncesi kontroller (agents/prompts paketin içine alındı).
 
+### M5: Daha sıkı koruma, daha kolay girdi
+1. Türkçe ek eşleştirme (`checks/stem.py`), yazıyla yazılan sayılar (`checks/spelled.py`), ekli unvanlar, yönetme fiili uyarısı ✅
+2. Ön yazı ve mülakat notu için kod kontrolü
+3. Gerçek kullanım pürüzleri: ilk tur gürültüsü, mülakat hazırlığının dili, rapordaki değişiklik listesi, çok satırlı mülakat cevabı
+4. AI yazım izi uyarıları (`checks/style.py`)
+5. Ağırlıklı ATS
+6. SSRF korumalı ilan URL'si
+
+### M6: Sağlayıcı, takip, çıktı
+OpenAI uyumlu sağlayıcı (OpenAI, Gemini, Ollama), başvuru panosu, DOCX çıktı ve şablonlar, master CV havuzu, iki sütunlu PDF.
+
 ### GitHub'a yükleme
 M1 bittikten sonra, **kullanıcının onayıyla**.
 

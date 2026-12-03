@@ -222,6 +222,8 @@ listesinin başına alındı.
    ✗ 'Docker' ilanda var ama orijinal CV'de yok (sızıntı).
    ✗ '5 yıl' iddiası orijinal CV ile uyuşmuyor (en fazla 3 yıl).
    ✗ '40' rakamı orijinal CV'de yok.
+   ! Orijinal CV'de olmayan yönetme ya da liderlik ifadesi: '- PostgreSQL sorgu
+optimizasyonunu yönettim, sorgu sürelerini %40 azalttım.'
 🛡️ Doğrulayıcı: Ret: Docker, %40 ve 5 yıl uydurma. 'Yer aldım' ifadesi
 'yönettim' yapılmış.
 👔 İşe Alım Müdürü: Puan 72. Uydurmalar mülakatta ortaya çıkar, SQL görünmüyor,
@@ -283,11 +285,14 @@ Kontrol üç aşamada yapılıyor. Önce CV Yazarı her maddeyi orijinal CV'den 
 | `evidence` | hata | Orijinal CV'de olmayan ya da 3 kelimeden kısa kanıt alıntısı |
 | `leakage` | hata | İlanda olup orijinal CV'de olmayan beceri |
 | `leakage` (yeni terim) | uyarı | İlanda da orijinal CV'de de olmayan teknoloji adı |
-| `dates` | hata | Yeni yıllar, şişirilmiş "N yıl deneyim" |
-| `numbers` | hata | Yeni rakam ve yüzdeler |
-| `titles` | hata | Eklenen kıdem ya da unvan ifadesi |
+| `dates` | hata | Yeni yıllar, şişirilmiş "N yıl deneyim" ("beş yıl" gibi yazıyla da) |
+| `numbers` | hata | Yeni rakam ve yüzdeler, "iki katına" ya da "yarıya" gibi rakamsız sonuç iddiaları |
+| `titles` | hata | Eklenen kıdem ya da unvan ifadesi ("yöneticisi", "liderliğini" gibi ekli hâlleri de) |
+| `titles` (yönetme fiili) | uyarı | Sonradan eklenen "yönettim", "liderlik ettim" gibi ifadeler |
 | `structure` | uyarı | 2 sayfayı aşan uzunluk, kaybolan bölüm |
 | `ats` | skor | İlan anahtar kelimelerinin CV'de geçme oranı |
+
+Türkçe sondan eklemeli olduğu için `leakage`, `ats` ve `titles` kuralları kelimenin ekli hâllerini de tanıyor: ilanda "mikroservis" varsa "mikroservislerle" ya da "mikroservisleştirme" de yakalanıyor. Bunun için kütüphane kullanmadım, kapalı bir ek listesi var ([stem.py](app/checks/stem.py)). İki yönde farklı davranıyor: yeni CV'de arama geniş, "orijinal CV'de zaten var" demek için ise yalnızca çoğul, iyelik ve hâl ekleri sayılıyor. Yazıyla yazılan sayılar da sadece "yıl", "kat", "kişi" gibi bir birimden önce rakama çevriliyor. Listede olmayan bir ek ya da kalıp gözden kaçabilir, Doğrulayıcı ajan bunun için de duruyor.
 
 ## Mimari
 
