@@ -29,12 +29,20 @@ def best_match_ratio(quote: str, source: str) -> float:
     return best
 
 
-def check(original_cv: str, claims: list[dict]) -> list[Issue]:
+def check(original_cv: str, claims: list[dict], new_cv: str = "") -> list[Issue]:
+    """With `new_cv`, claims for bullets that the original proves by itself are not judged."""
+    from app.checks import coverage
+
+    proven = coverage.self_evident(original_cv, new_cv) if new_cv else []
+    all_proven = bool(proven) and len(proven) == len(coverage.bullets(new_cv))
     issues = []
-    if not claims:
+    if not claims and not all_proven:
         return [Issue("evidence", "error", "claims.json boş: hiçbir madde kanıta bağlanmamış.")]
     for c in claims:
         claim, quote = str(c.get("claim", "")).strip(), str(c.get("evidence", "")).strip()
+        # Exact match only: a claim that adds a word to a proven line still needs its quote.
+        if any(normalize(claim) == normalize(b) for b in proven):
+            continue
         if not quote:
             issues.append(Issue("evidence", "error", f"Kanıt alıntısı yok: '{claim}'"))
         elif len(normalize(quote).split()) < MIN_WORDS:

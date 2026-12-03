@@ -94,12 +94,35 @@ def test_cli_scripted_interview_flags_the_invented_numbers_and_writes_feedback(f
 
 
 def test_cli_interactive_answers_skip_and_early_finish(finished_run, monkeypatch, capsys):
-    answers = iter(["Django ile sipariş uygulaması yaptım.", "", "/bitir"])
+    answers = iter(["Django ile sipariş uygulaması yaptım.", "Raporları da otomatikleştirdim.", "", "", "/bitir"])
     monkeypatch.setattr("sys.stdin", SimpleNamespace(isatty=lambda: True))
     monkeypatch.setattr(cli.Prompt, "ask", lambda *a, **k: next(answers))
     assert cli.main(["mulakat", str(finished_run), "--soru", "5"]) == 0
     text = (finished_run / "output" / "mulakat_geri_bildirim.md").read_text(encoding="utf-8")
     assert "1/5" in text or "1/5 soru" in text.replace("\n", " ")  # one answered, one skipped, one ended it
+    assert "uygulaması yaptım.\nRaporları da otomatikleştirdim." in text  # both lines form one answer
+
+
+def test_text_written_before_bitir_still_counts(finished_run, monkeypatch, capsys):
+    answers = iter(["Django ile sipariş uygulaması yaptım.", "/bitir"])
+    monkeypatch.setattr("sys.stdin", SimpleNamespace(isatty=lambda: True))
+    monkeypatch.setattr(cli.Prompt, "ask", lambda *a, **k: next(answers))
+    assert cli.main(["mulakat", str(finished_run), "--soru", "5"]) == 0
+    assert "1/5" in (finished_run / "output" / "mulakat_geri_bildirim.md").read_text(encoding="utf-8")
+
+
+def test_read_answer_at_end_of_input():
+    lines = iter(["yarım cevap"])
+
+    def ask(first):
+        try:
+            return next(lines)
+        except StopIteration:
+            raise EOFError
+
+    assert cli.read_answer(ask) == ("yarım cevap", True)
+    with pytest.raises(EOFError):
+        cli.read_answer(ask)
 
 
 def test_cli_nothing_answered_writes_no_file(finished_run, monkeypatch, capsys):

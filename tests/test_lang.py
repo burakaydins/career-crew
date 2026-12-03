@@ -82,3 +82,10 @@ def test_cli_dil_en_runs_end_to_end(tmp_path):
     assert code == 0
     with pytest.raises(SystemExit):
         main(["--ilan", "a", "--cv", "b", "--dil", "fr"])
+
+
+def test_interview_prompts_follow_the_language_of_the_cv():
+    from app.registry import Registry
+
+    assert "Markdown, CV'nin dilinde" in Registry(lang="tr")["interviewer"].system_prompt(lang="tr")
+    assert "in the language of the CV" in Registry(lang="en")["interviewer"].system_prompt(lang="en")

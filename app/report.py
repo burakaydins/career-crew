@@ -2,15 +2,31 @@
 
 from __future__ import annotations
 
+from app.checks.leakage import SKILLS_HEADING, skills_items
+from app.checks.stem import has_term
+from app.checks.text import normalize
 from app.skills import RunState
 
 
+def _outside_skills(cv: str) -> list[str]:
+    out, inside = [], False
+    for line in cv.splitlines():
+        if line.startswith("#"):
+            inside = bool(SKILLS_HEADING.match("## " + normalize(line.lstrip("#"))))
+        elif not inside and line.strip().startswith("- "):
+            out.append(line.strip())
+    return out
+
+
 def changes(original: str, new: str) -> tuple[list[str], list[str]]:
-    a = [l.strip() for l in original.splitlines() if l.strip().startswith("- ")]
-    b = [l.strip() for l in new.splitlines() if l.strip().startswith("- ")]
+    a, b = _outside_skills(original), _outside_skills(new)
     # Set difference, not a line diff: a bullet that only moved is not a change.
-    added = [x for x in b if x not in a]
-    removed = [x for x in a if x not in b]
+    added = [x for x in b if normalize(x) not in {normalize(y) for y in a}]
+    removed = [x for x in a if normalize(x) not in {normalize(y) for y in b}]
+    # Skills are compared item by item: regrouping the same skills is not a change.
+    old_skills, new_skills = skills_items(original), skills_items(new)
+    added += [f"- Beceri: {x}" for x in dict.fromkeys(new_skills) if not has_term(original, x)]
+    removed += [f"- Beceri: {x}" for x in dict.fromkeys(old_skills) if not has_term(new, x)]
     return added, removed
 
 

@@ -32,8 +32,8 @@ def run_all(original_cv: str, new_cv: str, claims: list[dict], job: dict) -> Che
     from app.checks import ats, coverage, dates, evidence, leakage, numbers, structure, titles
 
     report = CheckReport()
-    report.issues += coverage.check(new_cv, claims)
-    report.issues += evidence.check(original_cv, claims)
+    report.issues += coverage.check(new_cv, claims, original_cv)
+    report.issues += evidence.check(original_cv, claims, new_cv)
     report.issues += leakage.check(original_cv, new_cv, job)
     report.issues += leakage.check_new_terms(original_cv, new_cv, job)
     report.issues += dates.check(original_cv, new_cv)

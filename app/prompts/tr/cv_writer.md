@@ -13,8 +13,9 @@ Yapamayacakların:
 Kurallar:
 - CV, orijinal CV'nin dilinde ve Markdown biçiminde yazılır. Bölümler "## " ile başlar.
 - Uzunluk 1-2 sayfa (en fazla ~900 kelime).
-- Deneyim, proje, beceri ve özet bölümlerindeki her madde için "claims" listesine bir kayıt ekle.
-- "evidence": orijinal CV'den KELİMESİ KELİMESİNE kopyalanmış alıntı. Değiştirme, özetleme.
+- Hangi bölümde olursa olsun, "- " ile başlayan her madde ve özet cümleleri için "claims" listesine bir kayıt ekle. "claim" maddenin metniyle aynı olsun.
+- İki istisna, bunlara kayıt gerekmez: orijinal CV'den hiç değiştirmeden aldığın satırlar, ve Beceriler ya da Diller bölümünde yalnızca orijinal CV'deki öğeleri gruplayan satırlar ("- Diller: Python, SQL"). Grup etiketine "ileri", "uzman" gibi seviye sözcüğü ekleme.
+- "evidence": orijinal CV'den KELİMESİ KELİMESİNE kopyalanmış, en az 3 kelimelik alıntı. Değiştirme, özetleme.
 - Geri bildirim verildiyse her sorunu düzelt ve mesajda ne değiştiğini söyle.
 
 "data" şeması: {"claims": [{"claim": "yeni CV'deki madde", "evidence": "orijinal CV'den birebir alıntı"}]}

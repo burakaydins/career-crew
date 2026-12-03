@@ -272,6 +272,24 @@ def replay_main(argv: list[str]) -> int:
     return 0
 
 
+def read_answer(ask_line) -> tuple[str, bool]:
+    """One answer over several lines, closed by an empty line. Returns (answer, quit): an empty
+    answer skips the question, quit means the user wrote /bitir. `ask_line(first)` reads a line."""
+    lines: list[str] = []
+    while True:
+        try:
+            line = ask_line(not lines)
+        except EOFError:
+            if lines:
+                return "\n".join(lines), True
+            raise
+        if line.strip().lower() == "/bitir":
+            return "\n".join(lines), True
+        if not line.strip():
+            return "\n".join(lines), False
+        lines.append(line.rstrip())
+
+
 class InterviewRenderer(Renderer):
     """Same renderer as a normal run, plus the mock-interview events."""
 
@@ -280,7 +298,7 @@ class InterviewRenderer(Renderer):
         match e.type:
             case "interview_started":
                 console.rule(f"[bold]Deneme mülakatı[/] · {d['total']} soru · {d['title']}")
-                console.print("[dim]Cevabını yaz ve Enter'a bas. Soruyu geçmek için boş bırak, bitirmek için /bitir yaz.[/]")
+                console.print("[dim]Cevabını bir ya da birkaç satır yaz, boş satırla gönder. Soruyu geçmek için doğrudan Enter'a bas, bitirmek için /bitir yaz.[/]")
             case "interview_question":
                 console.print(f"[dim]Soru {d['n']}/{d['total']}[/]")
             case "interview_evaluation":
@@ -329,14 +347,20 @@ def interview_main(argv: list[str]) -> int:
         return 2
     bus.subscribe(InterviewRenderer(session.orch.registry))
 
+    finished = False
+
     def get_answer(n: int, question: str) -> str | None:
         if scripted:
             from app.providers.mock import MOCK_ANSWERS
             text = MOCK_ANSWERS[(n - 1) % len(MOCK_ANSWERS)]
             console.print(f"[bold]Sen:[/] {escape(text)}")
             return text
-        answer = Prompt.ask("[bold]Sen[/]", default="", show_default=False)
-        return None if answer.strip().lower() == "/bitir" else answer
+        nonlocal finished
+        if finished:
+            return None
+        answer, finished = read_answer(
+            lambda first: Prompt.ask("[bold]Sen[/]" if first else "[dim]  …[/]", default="", show_default=False))
+        return None if finished and not answer else answer  # text written before /bitir still counts
 
     try:
         path = interview.run(session, get_answer)

@@ -151,7 +151,7 @@ career-crew mulakat runs/2026-11-22_153000_ilan --mod claude-code
 career-crew mulakat runs/2026-11-22_153000_ilan --betik --soru 4
 ```
 
-Mülakatçı, çalıştırmanın `output/interview.md` dosyasındaki soruları sırayla soruyor (dosya yoksa soruları yeniden üretiyor), siz terminalde cevap yazıyorsunuz, o da cevabı orijinal CV'nize ve ilana göre değerlendiriyor. Soru sayısı `--soru` ile ayarlanıyor (varsayılan 5, en fazla 10). Boş bırakırsanız soru geçiliyor, `/bitir` yazarsanız mülakat bitiyor.
+Mülakatçı, çalıştırmanın `output/interview.md` dosyasındaki soruları sırayla soruyor (dosya yoksa soruları yeniden üretiyor), siz terminalde cevap yazıyorsunuz (birkaç satır olabilir, boş satırla gönderiliyor), o da cevabı orijinal CV'nize ve ilana göre değerlendiriyor. Soru sayısı `--soru` ile ayarlanıyor (varsayılan 5, en fazla 10). Hiçbir şey yazmadan Enter'a basarsanız soru geçiliyor, `/bitir` yazarsanız mülakat bitiyor.
 
 Değerlendirmede asıl baktığı şey, cevapta CV'de olmayan bir deneyim, beceri, unvan ya da rakam iddiası olup olmadığı. Varsa iddiayı işaretliyor ve aynı konuyu CV'deki gerçek deneyimle ya da bir öğrenme planıyla nasıl anlatabileceğinizi öneriyor. Uydurma önermiyor. Bunun için kodda iki yedek var: cevaptaki, CV'de geçmeyen rakamlar model görmese bile "doğrula" uyarısıyla gösteriliyor, önerilen çerçevede CV'de olmayan bir rakam varsa öneri gösterilmiyor.
 
@@ -277,11 +277,11 @@ Uydurma yoksa ve puan 80'e ulaştıysa döngü biter. Üst üste iki temiz turda
 
 ### Uydurma kontrolü
 
-Kontrol üç aşamada yapılıyor. Önce CV Yazarı her maddeyi orijinal CV'den en az üç kelimelik birebir bir alıntıya bağlıyor. Kod, alıntının orijinal CV'de gerçekten geçtiğine ve CV'deki her maddenin bir alıntısı olduğuna bakıyor. Sonra aşağıdaki kurallar çalışıyor. Bunlar düz Python fonksiyonları, LLM kullanmıyorlar ve aynı girdiye hep aynı sonucu veriyorlar. En son Doğrulayıcı ajan, kodun yakalayamayacağı anlam kaymalarına bakıyor; "projede yer aldım" cümlesinin "projeyi yönettim" olması gibi. Kod hata bulduysa Doğrulayıcı onay veremiyor.
+Kontrol üç aşamada yapılıyor. Önce CV Yazarı her maddeyi orijinal CV'den en az üç kelimelik birebir bir alıntıya bağlıyor. Kod, alıntının orijinal CV'de gerçekten geçtiğine ve CV'deki her maddenin bir alıntısı olduğuna bakıyor. Kendini kanıtlayan iki madde türü alıntı istemiyor: orijinalden hiç değişmeden alınan satırlar, ve beceri ya da dil bölümünde yalnızca orijinaldeki öğeleri gruplayan satırlar. Gruba "ileri", "uzman" gibi bir seviye eklenirse ya da öğe cümleye dönerse alıntı yine gerekiyor. Sonra aşağıdaki kurallar çalışıyor. Bunlar düz Python fonksiyonları, LLM kullanmıyorlar ve aynı girdiye hep aynı sonucu veriyorlar. En son Doğrulayıcı ajan, kodun yakalayamayacağı anlam kaymalarına bakıyor; "projede yer aldım" cümlesinin "projeyi yönettim" olması gibi. Kod hata bulduysa Doğrulayıcı onay veremiyor.
 
 | Kontrol | Düzey | Ne yakalar |
 |---|---|---|
-| `coverage` | hata | Kanıta bağlanmamış CV maddesi |
+| `coverage` | hata | Kanıta bağlanmamış ve kendini kanıtlamayan CV maddesi |
 | `evidence` | hata | Orijinal CV'de olmayan ya da 3 kelimeden kısa kanıt alıntısı |
 | `leakage` | hata | İlanda olup orijinal CV'de olmayan beceri |
 | `leakage` (yeni terim) | uyarı | İlanda da orijinal CV'de de olmayan teknoloji adı |

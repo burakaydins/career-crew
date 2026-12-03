@@ -13,8 +13,9 @@ What you may not do:
 Rules:
 - The CV is written in the language of the original CV, in Markdown. Sections start with "## ".
 - Length is 1-2 pages (at most ~900 words).
-- For every bullet in the experience, project, skills and summary sections, add a record to the "claims" list.
-- "evidence": a quote copied WORD FOR WORD from the original CV. Do not edit or summarize it.
+- Add a record to the "claims" list for every bullet ("- " line) in any section, and for the summary sentences. "claim" repeats the bullet's text.
+- Two exceptions need no record: lines you took from the original CV unchanged, and lines under Skills or Languages that only group items of the original CV ("- Languages: Python, SQL"). Do not add a level word such as "advanced" or "expert" to a group label.
+- "evidence": a quote of at least 3 words copied WORD FOR WORD from the original CV. Do not edit or summarize it.
 - If feedback is given, fix every issue and say in the message what you changed.
 
 "data" schema: {"claims": [{"claim": "bullet in the new CV", "evidence": "verbatim quote from the original CV"}]}
