@@ -50,6 +50,7 @@ main { padding: 1rem; max-width: 1500px; margin: 0 auto; }
 .dz-file { font-weight: 600; color: var(--ok); word-break: break-all; margin-top: .3rem !important; }
 .or { display: block; margin: .7rem 0 .3rem; font-size: .8rem; color: var(--muted); }
 textarea { width: 100%; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: .5rem .6rem; font: inherit; resize: vertical; }
+input.url { width: 100%; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: .5rem .6rem; font: inherit; }
 .link { background: none; border: 0; color: var(--accent); cursor: pointer; padding: .25rem 0; font: inherit; font-size: .8rem; text-decoration: underline; }
 .options { display: flex; flex-wrap: wrap; gap: 1rem 1.5rem; align-items: center; margin: 1rem 0; }
 .options select { margin-left: .4rem; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: .3rem .5rem; font: inherit; }

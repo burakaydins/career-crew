@@ -89,6 +89,7 @@ $("#form").addEventListener("submit", async (e) => {
     const text = $(`#${kind}-text`).value.trim();
     if (picked[kind]) fd.append(`${kind}_file`, picked[kind]);
     else if (text) fd.append(`${kind}_text`, text);
+    else if (kind === "ilan" && $("#ilan-url").value.trim()) fd.append("ilan_url", $("#ilan-url").value.trim());
     else { showError(`${label} eksik: dosya yükle ya da metin yapıştır`); return; }
   }
   fd.append("lang", $("#lang").value);
@@ -507,6 +508,13 @@ function handle(ev) {
         showCv(`/files/work/cv_v${iteration}.md`);
       }
       if (["write_letter", "revise_letter", "prepare_interview"].includes(d.skill)) loadFiles();
+      break;
+    }
+    case "job_fetched": {
+      const m = bubble("code", `İlan sayfadan okundu: ${d.url}`, "");
+      const box = el("details");
+      box.append(el("summary", "", "Okunan metni göster"), el("pre", "doc", d.text));
+      m.append(box);
       break;
     }
     case "checks": {

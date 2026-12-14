@@ -98,7 +98,7 @@ Bitmiş bir çalıştırmayı yeniden oynatmak ya da CV'nize göre deneme mülak
 
 | Seçenek | Açıklama |
 |---|---|
-| `--ilan` | İş ilanı (`.md`, `.txt`, `.pdf`, `.docx`, `.png`, `.jpg`) |
+| `--ilan` | İş ilanı: dosya (`.md`, `.txt`, `.pdf`, `.docx`, `.png`, `.jpg`) ya da `http(s)` adresi |
 | `--cv` | CV (aynı türler) |
 | `--mod` | `mock` (varsayılan), `claude-code` ya da `api` |
 | `--dil` | Ajan promptlarının dili: `tr` (varsayılan) ya da `en` |
@@ -108,6 +108,18 @@ Bitmiş bir çalıştırmayı yeniden oynatmak ya da CV'nize göre deneme mülak
 | `--devam` | Duraklayan ya da yarıda kalan çalıştırmayı sürdür, değeri çalıştırma klasörü |
 | `--hafiza` | Derslerin tutulduğu klasör (varsayılan `memory/`) |
 | `--hizli` | `mock` modunda bekleme yapma |
+
+### İlanı adresinden okumak
+
+İlanı dosyaya kaydetmek yerine adresini verebilirsiniz:
+
+```bash
+career-crew --ilan https://ornek.com/ilan/123 --cv cv.md --mod claude-code
+```
+
+Web arayüzünde de ilan kutusunun altında bir adres alanı var. Sayfada arama motorları için yazılmış iş ilanı verisi (JSON-LD `JobPosting`) varsa onu okuyorum, yoksa sayfanın ana yazısını. Okunan metin `inputs/ilan_metin.md` dosyasına kaydediliyor, bakıp doğru olduğunu görün. Giriş isteyen ya da içeriği JavaScript ile sonradan kuran sayfalar okunamıyor, otomatik erişimi engelleyen siteler de var. O zaman metni kopyalayıp yapıştırın.
+
+Adres dışarıdan geldiği için programın bilgisayarınızdaki ya da yerel ağınızdaki bir servise bağlanmasını engelledim (`app/fetch.py`): yalnızca `http`/`https`, 80 ve 443 portları, herkese açık IP adresleri. Bağlantı kontrol edilen IP'ye yapılıyor, her yönlendirme yeniden kontrol ediliyor, sayfa en fazla 2 MB ve 10 saniye. Vekil sunucu ortam değişkenleri kullanılmıyor, bu yüzden yalnızca vekil üzerinden internete çıkılan ağlarda bu özellik çalışmaz.
 
 ## Web arayüzü
 
@@ -355,6 +367,7 @@ Görev durumlarını A2A'dan aldım: `submitted → working → completed / reje
 | `app/replay.py` | `events.jsonl` okuma, bekleme süreleri, oynatma |
 | `app/interview.py` | Deneme mülakatı: soru ayrıştırma, oturum, geri bildirim dosyası |
 | `app/web/` | FastAPI sunucusu (`server.py`) ve tek sayfalık arayüz (`static/`) |
+| `app/fetch.py` | İlanı adresten indirir (yalnızca herkese açık adresler) ve sayfadan metni çıkarır |
 | `app/inputs.py` | `.md`, `.txt`, `.pdf`, `.docx` okuyucuları, boyut ve uzantı denetimi, görsel girdinin yönlendirilmesi |
 | `app/orchestrator.py` | Kariyer akışını kurar, çalıştırma klasörünü açar, en iyi turu seçer |
 | `app/workflow.py` | Akış yapı taşları: `Sequential`, `Parallel`, `Loop`, `CodeStep`, `UserGate` |

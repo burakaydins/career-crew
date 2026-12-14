@@ -317,7 +317,7 @@ Replay modu (`career-crew replay`, web geçmiş listesi), canlı deneme mülakat
 3. Gerçek kullanım pürüzleri: ilk tur gürültüsü (kendini kanıtlayan maddeler), mülakat hazırlığı CV'nin dilinde, raporda beceriler öğe öğe karşılaştırılıyor, çok satırlı mülakat cevabı ✅
 4. AI yazım izi uyarıları (`checks/style.py`, ifade listeleri `checks/phrases.py`): CV ve ön yazıda yalnızca uyarı, orijinal CV'de geçen ifade sayılmaz ✅
 5. Ağırlıklı ATS: zorunlu 3, tercih 2, anahtar kelime 1; unvan eşleşmesi skora girmeden ayrı gösterilir ✅
-6. SSRF korumalı ilan URL'si
+6. SSRF korumalı ilan URL'si (`app/fetch.py`): `--ilan https://...` ve web'de adres alanı ✅
 
 ### M6: Sağlayıcı, takip, çıktı
 OpenAI uyumlu sağlayıcı (OpenAI, Gemini, Ollama), başvuru panosu, DOCX çıktı ve şablonlar, master CV havuzu, iki sütunlu PDF.

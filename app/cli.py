@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import sys
+import tempfile
 from pathlib import Path
 
 from rich.console import Console
@@ -12,6 +13,7 @@ from rich.table import Table
 
 from app import interview, replay
 from app.events import Event, EventBus
+from app.fetch import FetchError, fetch_job, is_url
 from app.inputs import ACCEPTED, InputError, read_input
 from app.memory import DEFAULT_DIR, LessonStore, MemoryError_
 from app.orchestrator import Orchestrator, RunFailed, RunPaused, create_run_dir
@@ -85,6 +87,9 @@ class Renderer:
                 console.print(f"[dim]… {self.plain_name(e.agent)} {STATUS.get(d['skill'], 'çalışıyor')}[/]")
             case "agent_message":
                 console.print(f"{self.name(e.agent)}: {d['text']}")
+            case "job_fetched":
+                saved = f" Okunan metin: {d['path']}" if d.get("path") else ""
+                console.print(f"🌐 İlan sayfadan okundu ({len(d['text'].split())} kelime).{saved}", markup=False)
             case "checks":
                 errs = d["errors"]
                 head = "Sorun yok." if not errs else f"{len(errs)} sorun:"
@@ -152,7 +157,7 @@ def make_ask(auto_yes: bool):
 
 def parse_args(argv: list[str] | None) -> argparse.Namespace:
     p = argparse.ArgumentParser(prog="career-crew", description="Çok ajanlı iş başvurusu asistanı.")
-    p.add_argument("--ilan", type=Path, help="İş ilanı (.md, .txt, .pdf, .docx, .png, .jpg)")
+    p.add_argument("--ilan", help="İş ilanı: dosya (.md, .txt, .pdf, .docx, .png, .jpg) ya da http(s) adresi")
     p.add_argument("--cv", type=Path, help="CV (.md, .txt, .pdf, .docx, .png, .jpg)")
     p.add_argument("--devam", type=Path, metavar="KLASÖR", help="Duraklayan ya da yarıda kalan çalıştırmayı sürdür (runs/...)")
     p.add_argument("--pdf", action="store_true", help="CV ve ön yazıyı PDF olarak da üret")
@@ -418,7 +423,21 @@ def main(argv: list[str] | None = None) -> int:
         run_dir = args.devam
     else:
         texts = {}
+        job_url = args.ilan.strip() if is_url(args.ilan) else None
+        if job_url:
+            try:
+                texts["ilan"] = fetch_job(job_url)
+            except FetchError as e:
+                console.print(f"[red]{e}[/]")
+                return 2
+            tmp = tempfile.TemporaryDirectory(prefix="career-crew-")
+            args.ilan = Path(tmp.name) / "ilan.url"
+            args.ilan.write_text(job_url + "\n", encoding="utf-8")
+        else:
+            args.ilan = Path(args.ilan)
         for name, f in (("ilan", args.ilan), ("cv", args.cv)):
+            if name in texts:
+                continue
             if not f.is_file():
                 console.print(f"[red]Dosya bulunamadı: {f}[/]")
                 return 2
@@ -449,6 +468,8 @@ def main(argv: list[str] | None = None) -> int:
             memory=store,
             pdf=args.pdf,
         )
+        if job_url:
+            bus.publish("job_fetched", None, url=job_url, text=texts["ilan"], path=str(run_dir / "inputs" / "ilan_metin.md"))
     try:
         state = orch.run()
     except RunPaused as e:

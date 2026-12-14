@@ -19,6 +19,7 @@ from dataclasses import asdict
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
+from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import UploadFile
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
@@ -26,6 +27,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 from app.events import Event, EventBus
+from app.fetch import FetchError, fetch_job, is_url
 from app.inputs import MAX_BYTES, InputError, check_upload, read_input
 from app import interview as interview_mod, persist, replay as replay_mod
 from app.memory import LessonStore, MemoryError_
@@ -39,6 +41,7 @@ STATIC = Path(__file__).parent / "static"
 GATE_TIMEOUT_SECONDS = 30 * 60
 MAX_TEXT_CHARS = 200_000
 MAX_CORRECTION_CHARS = 2_000
+MAX_URL_CHARS = 2_000
 RUN_ID = re.compile(r"^[0-9a-f]{12}$")
 FILE_NAME = re.compile(r"^[\w.\-]+$")
 RUN_DIR_NAME = re.compile(r"^[\w.\-]+$")
@@ -139,7 +142,10 @@ class RunManager:
             texts = {}
             for kind in ("ilan", "cv"):
                 bus.publish("reading", None, kind=kind, name=files[kind].name)
-                texts[kind] = read_input(files[kind], self.provider, kind)
+                if files[kind].suffix == ".url":  # already fetched while the form was checked
+                    texts[kind] = files[kind].with_name("fetched.txt").read_text(encoding="utf-8")
+                else:
+                    texts[kind] = read_input(files[kind], self.provider, kind)
             run.cv_text = texts["cv"]
             registry = Registry(lang=lang)
             run_dir = create_run_dir(self.runs_dir, files["ilan"], files["cv"])
@@ -152,6 +158,8 @@ class RunManager:
                 ask=self._make_ask(run, bus, auto_yes), bus=bus, registry=registry,
                 memory=self.memory, pdf=pdf,
             )
+            if files["ilan"].suffix == ".url":
+                bus.publish("job_fetched", None, url=files["ilan"].read_text(encoding="utf-8").strip(), text=texts["ilan"])
             orch.run()
         except InputError as e:
             bus.publish("run_failed", None, error=str(e))
@@ -375,6 +383,7 @@ def create_app(provider, runs_dir: Path = Path("runs"), mode: str = "mock", lang
             for kind in ("ilan", "cv"):
                 upload = form.get(f"{kind}_file")
                 text = str(form.get(f"{kind}_text") or "")
+                url = str(form.get("ilan_url") or "").strip() if kind == "ilan" else ""
                 if isinstance(upload, UploadFile) and upload.filename:
                     data = await upload.read(MAX_BYTES + 1)
                     try:
@@ -388,6 +397,16 @@ def create_app(provider, runs_dir: Path = Path("runs"), mode: str = "mock", lang
                         raise HTTPException(400, f"{kind}: yapıştırılan metin çok uzun")
                     path = tmp / f"{kind}.md"
                     path.write_text(text, encoding="utf-8")
+                elif url:
+                    if len(url) > MAX_URL_CHARS or not is_url(url):
+                        raise HTTPException(400, "İlan adresi http:// ya da https:// ile başlamalı")
+                    try:  # here, so a page that cannot be read leaves the form in place
+                        fetched = await run_in_threadpool(fetch_job, url)
+                    except FetchError as e:
+                        raise HTTPException(400, str(e)) from e
+                    (tmp / "fetched.txt").write_text(fetched, encoding="utf-8")
+                    path = tmp / "ilan.url"
+                    path.write_text(url + "\n", encoding="utf-8")
                 else:
                     raise HTTPException(400, f"{'İlan' if kind == 'ilan' else 'CV'} eksik: dosya yükleyin ya da metin yapıştırın")
                 files[kind] = path
