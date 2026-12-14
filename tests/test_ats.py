@@ -1,0 +1,41 @@
+"""Weighted ATS score, its breakdown and the job title line."""
+
+from app import persist, report, skills
+from app.checks import ats, run_all
+from app.providers import mock
+from conftest import ROOT
+
+CV = (ROOT / "examples/cv.md").read_text(encoding="utf-8")
+JOB = {"title": "Backend Developer (Python)", "required_skills": ["Python", "Docker"],
+       "preferred_skills": ["AWS"], "keywords": ["pytest", "python"]}
+
+
+def test_required_skills_weigh_three_times_a_keyword():
+    score, matched, missing = ats.score(CV, JOB)
+    assert (matched, missing) == (["Python", "pytest"], ["Docker", "AWS"])
+    assert score == round(100 * (3 + 1) / (3 + 3 + 2 + 1), 1)  # "python" again is not counted twice
+
+
+def test_breakdown_and_title():
+    assert [(g["group"], g["matched"], g["total"]) for g in ats.breakdown(CV, JOB)] == [
+        ("Zorunlu", 1, 2), ("Tercih", 0, 1), ("Anahtar kelime", 1, 1)]
+    assert ats.title_match(CV, JOB) is False
+    assert ats.title_match("Backend Developer olarak çalıştım.", JOB) is True
+    assert ats.title_match(CV, {}) is None
+    assert ats.summary(ats.breakdown(CV, JOB), False) == "Zorunlu 1/2, Tercih 0/1, Anahtar kelime 1/1, unvan yok"
+
+
+def test_report_shows_the_groups():
+    state = skills.RunState(job_text="", cv_text=CV, run_dir=ROOT, job=mock.JOB, cv=CV,
+                            checks=run_all(CV, CV, [], mock.JOB))
+    text = report.build(state)
+    assert "| Zorunlu | 3 |" in text and "**İlan unvanı CV'de:**" in text
+
+
+def test_checks_survive_saving_and_old_state_still_loads():
+    checks = run_all(CV, CV, [], JOB)
+    saved = persist._checks_to(checks)
+    assert persist._checks_from(saved) == checks
+    del saved["ats_groups"], saved["title_match"]
+    old = persist._checks_from(saved)
+    assert old.ats_groups == [] and old.title_match is None

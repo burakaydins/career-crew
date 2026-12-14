@@ -75,7 +75,7 @@ def test_ats_score(example_cv):
     score, matched, missing = ats.score(example_cv, JOB)
     assert set(matched) == {"Python", "Django", "PostgreSQL", "REST API"}
     assert "Docker" in missing
-    assert score == round(100 * 4 / 13, 1)
+    assert score == 44.4  # weighted: the four found are all required skills, see test_ats.py
 
 
 def test_structure_missing_section(example_cv):

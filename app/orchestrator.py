@@ -13,7 +13,7 @@ from typing import Callable
 
 from app import persist
 from app import report as report_mod
-from app.checks import Issue, run_all
+from app.checks import Issue, ats, run_all
 from app.checks.documents import check_interview, check_letter
 from app.events import EventBus, JsonlSink
 from app.memory import LessonStore, MemoryError_, screen
@@ -72,6 +72,7 @@ def run_checks(ctx: "Orchestrator") -> None:
         warnings=[i.message for i in s.checks.issues if i.severity != "error"],
         ats_before=s.checks.ats_before,
         ats_after=s.checks.ats_after,
+        ats_detail=ats.summary(s.checks.ats_groups, s.checks.title_match),
     )
 
 

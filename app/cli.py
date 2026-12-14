@@ -89,6 +89,8 @@ class Renderer:
                 errs = d["errors"]
                 head = "Sorun yok." if not errs else f"{len(errs)} sorun:"
                 console.print(f"{self.name('code')}: {head} ATS %{d['ats_before']} → %{d['ats_after']}")
+                if detail := d.get("ats_detail"):  # absent in runs recorded before weighting
+                    console.print(f"   [dim]{detail}[/]")
                 shown = errs if len(errs) <= COLLAPSE_AFTER else errs[:3]
                 for msg in shown:
                     console.print(f"   [red]✗[/] {msg}")

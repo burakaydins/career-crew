@@ -27,6 +27,7 @@ def _checks_from(d: dict | None) -> CheckReport | None:
     return CheckReport(
         issues=[Issue(**i) for i in d["issues"]], ats_before=d["ats_before"], ats_after=d["ats_after"],
         matched_keywords=d["matched_keywords"], missing_keywords=d["missing_keywords"],
+        ats_groups=d.get("ats_groups", []), title_match=d.get("title_match"),  # absent in older runs
     )
 
 

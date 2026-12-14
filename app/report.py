@@ -57,8 +57,14 @@ def build(s: RunState) -> str:
     lines.append("")
 
     if checks:
-        lines += ["## ATS Anahtar Kelimeleri", "",
-                  f"**Geçenler:** {', '.join(checks.matched_keywords) or '-'}", "",
+        lines += ["## ATS Anahtar Kelimeleri", ""]
+        if checks.ats_groups:
+            lines += ["| Grup | Ağırlık | CV'de geçen |", "|---|---|---|"]
+            lines += [f"| {g['group']} | {g['weight']} | {g['matched']} / {g['total']} |" for g in checks.ats_groups]
+            lines.append("")
+        if checks.title_match is not None:
+            lines += [f"**İlan unvanı CV'de:** {'geçiyor' if checks.title_match else 'geçmiyor'} (skora dahil değil)", ""]
+        lines += [f"**Geçenler:** {', '.join(checks.matched_keywords) or '-'}", "",
                   f"**Eksikler:** {', '.join(checks.missing_keywords) or '-'}", "",
                   "Eksik kelimeler CV'nize eklenmedi, çünkü orijinal CV'de karşılıkları yok.", ""]
         if checks.issues:

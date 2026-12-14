@@ -166,7 +166,7 @@ Kod, `evidence` metninin orijinal CV'de **gerçekten geçip geçmediğini** kont
 | **Tarih tutarlılığı** | "5 yıl deneyim" gibi iddiaların CV'deki tarihlerle uyuşmaması, değişen tarihler |
 | **Rakam kontrolü** | Orijinal CV'de olmayan yeni sayılar ve yüzdeler ("%40 artış") |
 | **Unvan kontrolü** | Unvanların değiştirilmesi ("Junior Developer" → "Senior Developer") |
-| **ATS skoru** | İlandaki anahtar kelimelerin CV'de geçme oranı, önce ve sonra |
+| **ATS skoru** | İlandaki anahtar kelimelerin CV'de geçme oranı (zorunlu 3, tercih 2, diğer 1 ağırlıkla), önce ve sonra |
 | **Yapı** | Uzunluk (1–2 sayfa), zorunlu bölümlerin varlığı |
 
 ### Katman 3: Doğrulayıcı ajan (LLM)
@@ -316,7 +316,7 @@ Replay modu (`career-crew replay`, web geçmiş listesi), canlı deneme mülakat
 2. Ön yazı ve mülakat notu için kod kontrolü (`checks/documents.py`): ön yazıda hata varsa tek düzeltme turu (`revise_letter`), mülakat notunda yalnızca uyarı ✅
 3. Gerçek kullanım pürüzleri: ilk tur gürültüsü (kendini kanıtlayan maddeler), mülakat hazırlığı CV'nin dilinde, raporda beceriler öğe öğe karşılaştırılıyor, çok satırlı mülakat cevabı ✅
 4. AI yazım izi uyarıları (`checks/style.py`, ifade listeleri `checks/phrases.py`): CV ve ön yazıda yalnızca uyarı, orijinal CV'de geçen ifade sayılmaz ✅
-5. Ağırlıklı ATS
+5. Ağırlıklı ATS: zorunlu 3, tercih 2, anahtar kelime 1; unvan eşleşmesi skora girmeden ayrı gösterilir ✅
 6. SSRF korumalı ilan URL'si
 
 ### M6: Sağlayıcı, takip, çıktı

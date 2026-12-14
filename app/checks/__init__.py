@@ -19,6 +19,8 @@ class CheckReport:
     ats_after: float = 0.0
     matched_keywords: list[str] = field(default_factory=list)
     missing_keywords: list[str] = field(default_factory=list)
+    ats_groups: list[dict] = field(default_factory=list)  # ats.breakdown() of the new CV
+    title_match: bool | None = None
 
     @property
     def errors(self) -> list[Issue]:
@@ -43,4 +45,5 @@ def run_all(original_cv: str, new_cv: str, claims: list[dict], job: dict) -> Che
     report.issues += style.check(original_cv, new_cv)
     report.ats_before, _, _ = ats.score(original_cv, job)
     report.ats_after, report.matched_keywords, report.missing_keywords = ats.score(new_cv, job)
+    report.ats_groups, report.title_match = ats.breakdown(new_cv, job), ats.title_match(new_cv, job)
     return report

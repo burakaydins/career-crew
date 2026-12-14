@@ -218,7 +218,8 @@ PDF'i [fpdf2](https://github.com/py-pdf/fpdf2) üretiyor ve DejaVu Sans yazı ti
 ───────────────────────────────── CV turu 1/3 ──────────────────────────────────
 ✍️ CV Yazarı: CV uyarlandı → output/cv.md. Backend becerileri özete ve beceri
 listesinin başına alındı.
-🧮 Kod kontrolü: 5 sorun: ATS %30.8 → %38.5
+🧮 Kod kontrolü: 5 sorun: ATS %44.4 → %55.6
+   Zorunlu 5/5, Tercih 0/4, Anahtar kelime 0/4, unvan yok
    ✗ Kanıt orijinal CV'de bulunamadı: 'PostgreSQL sorgu optimizasyonunu yönettim.'
    ✗ Kanıt orijinal CV'de bulunamadı: 'Docker ile servisleri paketledim.'
    ✗ 'Docker' ilanda var ama orijinal CV'de yok (sızıntı).
@@ -233,7 +234,8 @@ test deneyimi zayıf anlatılmış.
 ───────────────────────────────── CV turu 2/3 ──────────────────────────────────
 ✍️ CV Yazarı: Düzeltildi. Docker, %40 ve 'yönettim' çıkarıldı, özet orijinal 3
 yıla döndü. SQL, orijinal optimizasyon maddesinden öne çıkarıldı.
-🧮 Kod kontrolü: Sorun yok. ATS %30.8 → %38.5
+🧮 Kod kontrolü: Sorun yok. ATS %44.4 → %48.1
+   Zorunlu 4/5, Tercih 0/4, Anahtar kelime 1/4, unvan yok
 🛡️ Doğrulayıcı: Onay.
 👔 İşe Alım Müdürü: Puan 84. Docker ve Kubernetes gerçek eksik, ölçülebilir
 sonuç yok.
@@ -292,7 +294,7 @@ Kontrol üç aşamada yapılıyor. Önce CV Yazarı her maddeyi orijinal CV'den 
 | `titles` | hata | Eklenen kıdem ya da unvan ifadesi ("yöneticisi", "liderliğini" gibi ekli hâlleri de) |
 | `titles` (yönetme fiili) | uyarı | Sonradan eklenen "yönettim", "liderlik ettim" gibi ifadeler |
 | `structure` | uyarı | 2 sayfayı aşan uzunluk, kaybolan bölüm |
-| `ats` | skor | İlan anahtar kelimelerinin CV'de geçme oranı |
+| `ats` | skor | İlan anahtar kelimelerinin CV'de geçme oranı. Zorunlu beceri 3, tercih edilen 2, diğer kelime 1 sayılır; unvan eşleşmesi ayrıca yazılır |
 
 Türkçe sondan eklemeli olduğu için `leakage`, `ats` ve `titles` kuralları kelimenin ekli hâllerini de tanıyor: ilanda "mikroservis" varsa "mikroservislerle" ya da "mikroservisleştirme" de yakalanıyor. Bunun için kütüphane kullanmadım, kapalı bir ek listesi var ([stem.py](app/checks/stem.py)). İki yönde farklı davranıyor: yeni CV'de arama geniş, "orijinal CV'de zaten var" demek için ise yalnızca çoğul, iyelik ve hâl ekleri sayılıyor. Yazıyla yazılan sayılar da sadece "yıl", "kat", "kişi" gibi bir birimden önce rakama çevriliyor. Listede olmayan bir ek ya da kalıp gözden kaçabilir, Doğrulayıcı ajan bunun için de duruyor.
 

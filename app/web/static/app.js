@@ -512,7 +512,7 @@ function handle(ev) {
     case "checks": {
       const m = bubble("code", "", "");
       const p = $("p", m);
-      p.textContent = `${d.errors.length ? d.errors.length + " sorun" : "Sorun yok"}. ATS %${d.ats_before} → %${d.ats_after}`;
+      p.textContent = `${d.errors.length ? d.errors.length + " sorun" : "Sorun yok"}. ATS %${d.ats_before} → %${d.ats_after}` + (d.ats_detail ? ` (${d.ats_detail})` : "");
       appendFindings(m, [...d.errors.map((x) => el("li", "e", "✗ " + x)), ...d.warnings.map((x) => el("li", "w", "! " + x))]);
       setStep("checks", d.errors.length ? "issue" : "done", d.errors.length ? d.errors.length + " sorun" : undefined);
       setAts("before", d.ats_before); setAts("after", d.ats_after);
