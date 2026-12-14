@@ -1,5 +1,6 @@
 """Code checks on the cover letter and the interview notes."""
 
+import datetime as dt
 import json
 
 import pytest
@@ -37,6 +38,11 @@ def test_fabricated_letter_is_caught():
     "İlandaki mikroservis sorumluluğu ilgimi çekiyor.",
     "I have no experience with Docker yet.",
     "I would like to learn Kubernetes.",
+    "İlanınızda mikroservis mimarisinde çalışacak, kod incelemesine katılacak bir geliştirici arandığını okudum.",
+    "İlanda Docker istendiğini gördüm.",
+    "Projelerimde Docker kullanmadım.",
+    "İlandaki Docker konusunu işimde kullanmayı öğrenmek istiyorum.",
+    "İlanda Docker yer alıyor, bu konu ilgimi çekiyor.",
 ])
 def test_admitted_gaps_are_only_warnings(sentence):
     issues = check_letter(CV, sentence, JOB)
@@ -50,6 +56,12 @@ def test_admitted_gaps_are_only_warnings(sentence):
     "İlandaki Docker işlerini daha önce yaptım.",
     "Şüphe yok ki Docker konusunda deneyimliyim.",
     "I have built services with Docker and want to learn more.",
+    "İlandaki becerilerden Docker günlük işimin içinde yer alıyor.",
+    "İlanda aradığınız Docker becerisine sahibim.",
+    "İlandaki Docker, her gün kullandığım bir araç.",
+    "İlanınızdaki Docker gereksinimlerinin tamamı bu işin içinde.",
+    "İlandaki Docker kısmını okudum, ben de Docker ile servis geliştirdim.",
+    "Docker from your posting is part of my daily work.",
     "Kubernetes deneyimim yok ama Docker ile üretim ortamı kurdum.",
 ])
 def test_claims_are_not_excused(sentence):
@@ -76,6 +88,27 @@ def test_unknown_technology_in_a_letter_is_a_warning():
 def test_new_figures_in_interview_notes_are_warnings():
     issues = check_interview(CV, ILAN, "## 1. Soru?\n- İpucu: raporlama süresini %70 azalttığını anlat.\n")
     assert issues and not errors(issues) and any("70" in i.message for i in issues)
+
+
+def test_slashed_posting_term_is_reported_once():
+    messages = [i.message for i in check_letter(CV, "Kubernetes ve CI/CD araçlarıyla çalışmadım.", JOB)]
+    assert [m for m in messages if "'CI" in m or "'CD" in m] == [m for m in messages if "'CI/CD'" in m]
+    assert any("'CI'" in i.message for i in check_letter(CV, "CI kurulumunu biliyorum.", JOB))
+
+
+@pytest.mark.parametrize("line", [
+    "- Tarihlere göre (2021'den bu yana) yaklaşık 4-5 yıl, süreyi tutarlı anlat.",
+    "- Dates suggest roughly 4 to 5 years.",
+])
+def test_length_counted_from_the_cv_dates_is_not_a_new_figure(line):
+    assert check_interview(CV, ILAN, line, today=dt.date(2026, 12, 4)) == []
+
+
+def test_length_beyond_the_cv_dates_is_still_flagged_in_good_turkish():
+    messages = [i.message for i in check_interview(CV, ILAN, "- 8 yıl de. Süreyi %70 azalttım de.",
+                                                   today=dt.date(2026, 12, 4))]
+    assert any("'8 yıl'" in m and "CV ve ilan ile" in m for m in messages)
+    assert "Mülakat notunda: '70' rakamı CV'de ve ilanda yok." in messages
 
 
 class Letters(mock.MockProvider):
@@ -122,6 +155,7 @@ def test_fabricated_letter_gets_one_revision_with_the_findings(tmp_path):
     assert "sızıntı" in provider.prompts["revise_letter"]
     assert "5 yıl çalıştım" not in (run_dir / "output/cover_letter.md").read_text()
     assert not [i for i in state.doc_issues["letter"] if i["severity"] == "error"]
+    assert "5 yıl çalıştım" in (run_dir / "work/cover_letter_v1.md").read_text()
 
 
 def test_errors_left_after_the_revision_are_reported(tmp_path):

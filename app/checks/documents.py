@@ -7,6 +7,7 @@ the posting, and claim nothing, only produce warnings. Everything else is held t
 
 from __future__ import annotations
 
+import datetime as dt
 import re
 
 from app.checks import Issue, dates, leakage, numbers, titles
@@ -20,14 +21,23 @@ _NEGATION = re.compile(
     r"yok|bulunmuyor|bulunmamaktadir|degil|degilim|olmadi|olmadim|[a-z]+m[ae]d[iu]m|"
     r"(?:i )?(?:have|had) no(?: [a-z]+){0,3} experience|(?:i )?(?:have not|haven t|do not have|don t have)(?: [a-z]+)?|"
     r"no(?: [a-z]+){0,2} experience|never|not yet)(?![a-z])")
+_REFERENCES = ("ilandaki", "ilaninizdaki", "ilanda", "ilaninizda", "aradiginiz", "your posting", "the posting")
 _WISH_OR_REFERENCE = re.compile(
     r"(?<![a-z])(?:ogrenmek|ogrenmeyi|ogreniyorum|istiyorum|isterim|hedefliyorum|planliyorum|"
-    r"ilandaki|ilaninizdaki|ilanda|ilaninizda|aradiginiz|want to|would like|eager|keen|learn|learning|"
-    r"your posting|the posting)(?![a-z])")
+    r"want to|would like|eager|keen|learn|learning|" + "|".join(_REFERENCES) + r")(?![a-z])")
+# Reading the posting is not experience: "... arandığını okudum".
 _CLAIM = re.compile(
-    r"(?<![a-z])(?:[a-z]+(?:d[iu]m|t[iu]m)|deneyimim[a-z]*|tecrubem[a-z]*|bilgim[a-z]*|uzman[a-z]*|hakimim|deneyimliyim|"
+    r"(?<![a-z])(?!(?:okudum|inceledim|gordum|anladim)(?![a-z]))(?:[a-z]+(?:d[iu]m|t[iu]m)|deneyimim[a-z]*|tecrubem[a-z]*|bilgim[a-z]*|uzman[a-z]*|hakimim|deneyimliyim|"
     r"calisiyorum|kullaniyorum|gelistiriyorum|i have|i ve|i built|i used|i worked|i developed|i led|"
     r"my experience|experienced|proficient|expert)(?![a-z])")
+
+# A sentence that only quotes the posting is not excused once it talks about the writer's own work:
+# "İlandaki ... becerileri günlük işimin içinde" is a claim.
+_OWN_WORK = re.compile(
+    r"(?<![a-z])(?:isim(?:in|de|den|le|dir|i)?|(?:islerim|calismalarim|gorevlerim|gorevim|projelerim)[a-z]*|"
+    r"gunluk (?:is|calisma|rutin)[a-z]*|(?:kullandig|gelistirdig|calistig|yaptig)im[a-z]*|"
+    r"bu (?:isin|islerin) icinde|yapiyorum|yaziyorum|yonetiyorum|uyguluyorum|sahibim|hakim[a-z]*|"
+    r"my (?:daily|day to day|work|job|projects)|day to day|every day|i work|i use|i build|i write)(?![a-z])")
 
 _SALUTATION = re.compile(r"^(?:sayin|merhaba|dear)(?![a-z])")
 _DATE_LINE = re.compile(r"^(?:[a-z]+ )?(?:\d{1,2}[ ./]+)?(?:[a-z]+|\d{1,2})[ ./,]+(?:19|20)\d\d$")
@@ -37,7 +47,10 @@ def claims_nothing(clause: str) -> bool:
     """True for a sentence that admits a gap, wishes to learn or quotes the posting, and claims no experience."""
     text = normalize(clause)
     rest, negations = _NEGATION.subn(" ", text)
-    if not negations and not _WISH_OR_REFERENCE.search(text):
+    wish_or_reference = _WISH_OR_REFERENCE.findall(text)
+    if not negations and not wish_or_reference:
+        return False
+    if not negations and all(w in _REFERENCES for w in wish_or_reference) and _OWN_WORK.search(text):
         return False
     return not _CLAIM.search(rest)
 
@@ -82,17 +95,34 @@ def check_letter(original_cv: str, letter: str, job: dict) -> list[Issue]:
     issues += [Issue(i.check, "warning", _soften(i)) for i in _rules(original_cv, "\n".join(excused), job)
                if i.message not in seen]
     known = {t.lower() for t in leakage.job_terms(job)}
-    for term in dict.fromkeys(leakage.TECH_TOKEN.findall(body)):
+    unnamed = body  # "CI/CD" is already reported as the posting's term, not again as "CI" and "CD"
+    for term in leakage.job_terms(job):
+        if "/" in term:
+            unnamed = re.sub(re.escape(term), " ", unnamed, flags=re.I)
+    for term in dict.fromkeys(leakage.TECH_TOKEN.findall(unnamed)):
         if term.lower() not in known and not leakage.in_original(term, original_cv):
             issues.append(Issue("leakage", "warning", f"'{term}' orijinal CV'de geçmiyor."))
     return issues
 
 
-def check_interview(original_cv: str, job_text: str, notes: str) -> list[Issue]:
+# "4-5 yıl" is one claim of a length of time; the dates check judges its upper end.
+_RANGE_START = re.compile(r"(?<![\d.,])\d{1,2}\s*(?:-|–|ila|to)\s*(?=\d{1,2}\+?\s*(?:yıl|yil|years?|yrs))", re.I)
+
+
+def check_interview(original_cv: str, job_text: str, notes: str, today: dt.date | None = None) -> list[Issue]:
     """Warnings only: interview notes talk about the posting's terms by design. Figures that
     neither the CV nor the posting contains are what a candidate must not repeat."""
     text = re.sub(r"(?m)^\s*(?:#+\s*|[-*]\s*)?\d+[.)]\s+", "", notes)  # question numbering
     text = re.sub(r"\b[A-Za-z]\s?\+\s?\d+", " ", text)  # "N+1" is a name
+    text = _RANGE_START.sub("", text)
     source = f"{original_cv}\n{job_text}"
-    return [Issue(i.check, "warning", f"Mülakat notunda: {i.message.replace('orijinal CV', 'CV ve ilan')}")
-            for i in dates.check(source, text) + numbers.check(source, text)]
+    # Notes may count the years from the CV's date ranges, even when the CV's summary says less.
+    found = dates.check(source, text, today, supported=dates.experience_span(original_cv, today))
+    return [Issue(i.check, "warning", f"Mülakat notunda: {_for_both(i.message)}")
+            for i in found + numbers.check(source, text)]
+
+
+def _for_both(message: str) -> str:
+    """A CV rule's wording, for a finding measured against the CV and the posting together."""
+    return (message.replace("orijinal CV'de", "CV'de ve ilanda").replace("Orijinal CV'de", "CV'de ve ilanda")
+            .replace("orijinal CV", "CV ve ilan"))

@@ -43,13 +43,16 @@ def experience_span(cv: str, today: dt.date | None = None) -> int | None:
     return max(ends) - min(starts)
 
 
-def check(original_cv: str, new_cv: str, today: dt.date | None = None) -> list[Issue]:
+def check(original_cv: str, new_cv: str, today: dt.date | None = None, supported: float | None = None) -> list[Issue]:
+    """`supported` raises the limit for experience claims, e.g. to the span of the CV's date ranges."""
     issues = [
         Issue("dates", "error", f"Yıl {y} orijinal CV'de yok.")
         for y in sorted(years(new_cv) - years(original_cv))
     ]
     original_claims = years_claims(original_cv)
     limit = max(original_claims) if original_claims else experience_span(original_cv, today)
+    if supported is not None:
+        limit = max(supported, limit or 0)
     if limit is None:  # nothing in the original supports any length of experience
         issues += [Issue("dates", "error", f"'{n:g} yıl' iddiasını destekleyen süre ya da tarih aralığı orijinal CV'de yok.")
                    for n in sorted(set(years_claims(new_cv)))]

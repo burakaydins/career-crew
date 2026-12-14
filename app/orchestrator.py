@@ -134,6 +134,8 @@ def review_letter(ctx: "Orchestrator") -> None:
     errors = [i for i in issues if i.severity == "error"]
     if not errors:
         return
+    s.work.mkdir(exist_ok=True)
+    (s.work / "cover_letter_v1.md").write_text(first, encoding="utf-8")  # to judge the findings later
     ctx.run_agent("letter_writer", "revise_letter")
     revised = check_letter(s.cv_text, path.read_text(encoding="utf-8"), s.job)
     left = [i for i in revised if i.severity == "error"]
