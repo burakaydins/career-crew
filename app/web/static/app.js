@@ -15,6 +15,8 @@ let lastEventId = -1;
 let iteration = 0;
 let originalCv = "";
 let latestCv = "";
+let cvAsked = 0; // requests for a tailored CV; a slow older answer must not replace a newer one
+let cvShown = 0;
 
 const ACCEPTED = [".md", ".txt", ".pdf", ".docx", ".png", ".jpg", ".jpeg"];
 const AGENT_LABEL = { cv_writer: "CV Yazarı", letter_writer: "Mektup Yazarı", interviewer: "Mülakatçı" };
@@ -302,11 +304,16 @@ async function loadFiles() {
   if (!files.length) ul.append(el("li", "hint", "Dosya üretilmedi."));
 }
 
+async function showCv(path) {
+  const ticket = ++cvAsked;
+  const text = await getText(path);
+  if (text && ticket > cvShown) { cvShown = ticket; latestCv = text; renderCompare(); }
+}
+
 async function finish(data) {
   $("#new-run").hidden = false;
   if (data) $("#score-val").textContent = data.score;
-  const final = await getText("/files/output/cv.md");
-  if (final) { latestCv = final; renderCompare(); }
+  await showCv("/files/output/cv.md");
   const report = await getText("/files/output/report.md");
   if (report) {
     const b = report.match(/ATS \(önce\) \| %([\d.]+)/), a = report.match(/ATS \(sonra\) \| %([\d.]+)/);
@@ -497,7 +504,7 @@ function handle(ev) {
       if (id) setStep(id, d.state === "rejected" ? "rejected" : "done");
       if (d.skill === "analyze_job") { /* gate card follows */ }
       if (d.skill === "tailor_cv" && iteration) {
-        getText(`/files/work/cv_v${iteration}.md`).then((t) => { if (t) { latestCv = t; renderCompare(); } });
+        showCv(`/files/work/cv_v${iteration}.md`);
       }
       if (["write_letter", "revise_letter", "prepare_interview"].includes(d.skill)) loadFiles();
       break;
@@ -593,6 +600,7 @@ function connect() {
 function startRun(id, replaying) {
   runId = id;
   lastEventId = -1; iteration = 0; originalCv = ""; latestCv = "";
+  cvShown = cvAsked; // drop answers still on their way for the previous run
   history.replaceState(null, "", replaying ? location.pathname + location.search : "#run=" + id);
   $("#start").hidden = true;
   $("#run").hidden = false;
