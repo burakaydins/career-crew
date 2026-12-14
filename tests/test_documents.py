@@ -34,6 +34,7 @@ def test_fabricated_letter_is_caught():
 @pytest.mark.parametrize("sentence", [
     "Docker ile henüz profesyonel bir deneyimim yok.",
     "Docker kullanmadım.",
+    "Docker ile üretim ortamında çalışmadım.",
     "Kubernetes öğrenmek istiyorum.",
     "İlandaki mikroservis sorumluluğu ilgimi çekiyor.",
     "I have no experience with Docker yet.",
@@ -109,6 +110,32 @@ def test_length_beyond_the_cv_dates_is_still_flagged_in_good_turkish():
                                                    today=dt.date(2026, 12, 4))]
     assert any("'8 yıl'" in m and "CV ve ilan ile" in m for m in messages)
     assert "Mülakat notunda: '70' rakamı CV'de ve ilanda yok." in messages
+
+
+@pytest.mark.parametrize("answer", [
+    "Monolitik Django uygulamalarıyla deneyimim var.",
+    "Konteyner kavramlarını ve temel kullanımı anlıyorum, ancak deneyimim yok.",
+    "Testlerimi yerelde yazıp çalıştırıyorum.",
+    "Git üzerinden pull request açma pratiğim var.",
+    "Şu an Dockerfile yazımını öğreniyorum.",
+    "I have been reading about containers.",
+])
+def test_claims_in_a_suggested_answer_are_warnings(answer):
+    for notes in (f'- **Dürüst cevap:** "{answer}"', f"- **Dürüst cevap:** {answer}"):
+        found = [i for i in check_interview(CV, ILAN, notes) if i.check == "claims"]
+        assert len(found) == 1 and found[0].severity == "warning"
+
+
+@pytest.mark.parametrize("notes", [
+    '**Dürüst cevap:** "Docker ile çalışmadım. Öğrenmeyi planlıyorum."',
+    '**Dürüst cevap:** "Kubernetes kullanmadım, önce Docker ile başlayacağım. [Varsa denemenizi ekleyin]"',
+    '**Dürüst cevap:** "Docker ile üretim ortamında çalışmadım; okunabilirliği önemsiyorum."',
+    '**Honest answer:** "I have no experience with Docker. I plan to learn it."',
+    '- **Cevap ipucu:** "PostgreSQL veritabanında sorgu optimizasyonu çalışmalarında yer aldım." cümlesine dayanın.',
+    '- **Neden sorulabilir:** İlanda "SQL sorgu optimizasyonu" zorunlu; sorular "Nasıl ölçtün ve ne yaptın?" olabilir.',
+])
+def test_gaps_plans_and_quotes_of_the_cv_are_not_claims(notes):
+    assert [i for i in check_interview(CV, ILAN, notes) if i.check == "claims"] == []
 
 
 class Letters(mock.MockProvider):

@@ -312,7 +312,7 @@ Türkçe sondan eklemeli olduğu için `leakage`, `ats` ve `titles` kuralları k
 
 ### Ön yazı ve mülakat notu
 
-Ön yazı da işverene gidiyor, o yüzden aynı sızıntı, rakam, tarih ve unvan kuralları ona da uygulanıyor ([documents.py](app/checks/documents.py)). Hata varsa Mektup Yazarı bulgularla birlikte mektubu bir kez daha yazıyor. Yine kalırsa ekranda ve raporda söyleniyor, mektup sizin düzeltmenizi bekliyor. CV'den farklı olarak mektupta eksiği açıkça söyleyebilirsiniz: "Docker deneyimim yok" ya da "öğrenmek istiyorum" gibi, içinde deneyim iddiası olmayan cümleler yalnızca uyarı veriyor. Bu ayrım kalıplarla yapılıyor, her cümle biçimini tanıyamaz. Mülakat notunda ilan terimleri doğal olarak geçtiği için sadece CV'de ve ilanda olmayan rakam ve süreler uyarı olarak gösteriliyor.
+Ön yazı da işverene gidiyor, o yüzden aynı sızıntı, rakam, tarih ve unvan kuralları ona da uygulanıyor ([documents.py](app/checks/documents.py)). Hata varsa Mektup Yazarı bulgularla birlikte mektubu bir kez daha yazıyor. Yine kalırsa ekranda ve raporda söyleniyor, mektup sizin düzeltmenizi bekliyor. CV'den farklı olarak mektupta eksiği açıkça söyleyebilirsiniz: "Docker deneyimim yok" ya da "öğrenmek istiyorum" gibi, içinde deneyim iddiası olmayan cümleler yalnızca uyarı veriyor. Bu ayrım kalıplarla yapılıyor, her cümle biçimini tanıyamaz. Mülakat notunda ilan terimleri doğal olarak geçtiği için CV'de ve ilanda olmayan rakam ve süreler uyarı oluyor. Bir de önerilen cevaplara bakıyorum: birinci tekil şahısla yazılmış, eksik kabul etmeyen ve plan da söylemeyen bir cümle ("temel kullanımı anlıyorum" gibi) "söylemeden önce kontrol edin" uyarısı alıyor. Talimata rağmen model bazen sizin adınıza deneyim uydurduğu için ekledim. Yine de notu gözle okuyun.
 
 ## Mimari
 
