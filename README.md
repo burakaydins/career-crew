@@ -60,6 +60,8 @@ Promptta "uydurma yapma" demek bunu engellemiyor. career-crew'da her CV maddesi 
 
 Gerçek bir çalıştırmada ilan Docker istiyordu ve CV'de Docker yoktu. CV Yazarı Docker'ı eklemedi, İşe Alım Müdürü de bu yüzden 62 puan verdi. Ön yazıda Docker deneyimi olmadığı açıkça yazıyordu, mülakat hazırlığında da "Docker kullandınız mı?" sorusu için dürüst bir cevap önerisi vardı.
 
+Uydurma dışında bir de yazım kontrolü var. CV ya da ön yazıda uzun tire, "büyük bir heyecanla" gibi kalıp ifadeler ya da "sadece X değil, aynı zamanda Y" kurulumu görürsem uyarı veriyorum (`app/checks/style.py`). Metne dokunmuyorum, onayı da engellemiyor. Orijinal CV'nizde zaten yazdığınız ifadeler işaretlenmiyor. Liste kısa ve elle yazıldı, her yapay cümleyi yakalamaz.
+
 ## Hızlı başlangıç
 
 Python 3.11 ya da üstü gerekiyor.

@@ -315,7 +315,7 @@ Replay modu (`career-crew replay`, web geçmiş listesi), canlı deneme mülakat
 1. Türkçe ek eşleştirme (`checks/stem.py`), yazıyla yazılan sayılar (`checks/spelled.py`), ekli unvanlar, yönetme fiili uyarısı ✅
 2. Ön yazı ve mülakat notu için kod kontrolü (`checks/documents.py`): ön yazıda hata varsa tek düzeltme turu (`revise_letter`), mülakat notunda yalnızca uyarı ✅
 3. Gerçek kullanım pürüzleri: ilk tur gürültüsü (kendini kanıtlayan maddeler), mülakat hazırlığı CV'nin dilinde, raporda beceriler öğe öğe karşılaştırılıyor, çok satırlı mülakat cevabı ✅
-4. AI yazım izi uyarıları (`checks/style.py`)
+4. AI yazım izi uyarıları (`checks/style.py`, ifade listeleri `checks/phrases.py`): CV ve ön yazıda yalnızca uyarı, orijinal CV'de geçen ifade sayılmaz ✅
 5. Ağırlıklı ATS
 6. SSRF korumalı ilan URL'si
 

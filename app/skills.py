@@ -121,6 +121,7 @@ def apply_analyze_job(s: RunState, r: AgentResult) -> None:
 
 def feedback_for_writer(s: RunState) -> list[str]:
     items = [i.message for i in s.checks.errors] if s.checks else []
+    items += [i.message for i in s.checks.issues if i.check == "style"] if s.checks else []
     items += s.verdict.get("issues", [])
     items += [_t(s, f"İşe alım eksiği: {m}", f"Hiring gap: {m}") for m in s.missing]
     return items
@@ -213,7 +214,8 @@ def apply_write_letter(s: RunState, r: AgentResult) -> None:
 
 
 def prompt_revise_letter(s: RunState) -> str:
-    errors = [i["message"] for i in s.doc_issues.get("letter", []) if i["severity"] == "error"]
+    findings = [i["message"] for i in s.doc_issues.get("letter", [])
+                if i["severity"] == "error" or i["check"] == "style"]
     return "\n\n".join([
         _t(s, "Görev: revise_letter. Kod kontrolünün bulduğu sorunları düzelterek ön yazıyı yeniden yaz.",
            "Task: revise_letter. Rewrite the cover letter, fixing every problem the code check found."),
@@ -221,7 +223,7 @@ def prompt_revise_letter(s: RunState) -> str:
         _block(s, "ilan_ozeti", _json(s.job)),
         _block(s, "cv", s.cv),
         _block(s, "onceki_mektup", (s.output / "cover_letter.md").read_text(encoding="utf-8")),
-        _block(s, "geri_bildirim", "\n".join(f"- {x}" for x in errors)),
+        _block(s, "geri_bildirim", "\n".join(f"- {x}" for x in findings)),
     ])
 
 

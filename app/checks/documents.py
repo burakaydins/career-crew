@@ -10,7 +10,7 @@ from __future__ import annotations
 import datetime as dt
 import re
 
-from app.checks import Issue, dates, leakage, numbers, titles
+from app.checks import Issue, dates, leakage, numbers, style, titles
 from app.checks.text import normalize
 
 _CLAUSES = re.compile(r"(?<=[.!?;])\s+|\n+|\s+(?=(?:ancak|ama|fakat|but|however)\b)", re.I)
@@ -102,7 +102,7 @@ def check_letter(original_cv: str, letter: str, job: dict) -> list[Issue]:
     for term in dict.fromkeys(leakage.TECH_TOKEN.findall(unnamed)):
         if term.lower() not in known and not leakage.in_original(term, original_cv):
             issues.append(Issue("leakage", "warning", f"'{term}' orijinal CV'de geçmiyor."))
-    return issues
+    return issues + style.check(original_cv, letter, prose=True)
 
 
 # "4-5 yıl" is one claim of a length of time; the dates check judges its upper end.

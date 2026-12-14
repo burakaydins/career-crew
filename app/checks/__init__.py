@@ -29,7 +29,7 @@ class CheckReport:
 
 
 def run_all(original_cv: str, new_cv: str, claims: list[dict], job: dict) -> CheckReport:
-    from app.checks import ats, coverage, dates, evidence, leakage, numbers, structure, titles
+    from app.checks import ats, coverage, dates, evidence, leakage, numbers, structure, style, titles
 
     report = CheckReport()
     report.issues += coverage.check(new_cv, claims, original_cv)
@@ -40,6 +40,7 @@ def run_all(original_cv: str, new_cv: str, claims: list[dict], job: dict) -> Che
     report.issues += numbers.check(original_cv, new_cv)
     report.issues += titles.check(original_cv, new_cv)
     report.issues += structure.check(original_cv, new_cv)
+    report.issues += style.check(original_cv, new_cv)
     report.ats_before, _, _ = ats.score(original_cv, job)
     report.ats_after, report.matched_keywords, report.missing_keywords = ats.score(new_cv, job)
     return report

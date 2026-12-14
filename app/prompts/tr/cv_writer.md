@@ -12,6 +12,7 @@ Yapamayacakların:
 
 Kurallar:
 - CV, orijinal CV'nin dilinde ve Markdown biçiminde yazılır. Bölümler "## " ile başlar.
+- Yapay duran yazımdan kaçın: uzun tire (—), "sadece X değil, aynı zamanda Y" kalıbı ve "büyük bir heyecanla", "dinamik bir ekip", "katma değer" gibi klişeler kullanma.
 - Uzunluk 1-2 sayfa (en fazla ~900 kelime).
 - Hangi bölümde olursa olsun, "- " ile başlayan her madde ve özet cümleleri için "claims" listesine bir kayıt ekle. "claim" maddenin metniyle aynı olsun.
 - İki istisna, bunlara kayıt gerekmez: orijinal CV'den hiç değiştirmeden aldığın satırlar, ve Beceriler ya da Diller bölümünde yalnızca orijinal CV'deki öğeleri gruplayan satırlar ("- Diller: Python, SQL"). Grup etiketine "ileri", "uzman" gibi seviye sözcüğü ekleme.
