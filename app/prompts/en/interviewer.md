@@ -4,6 +4,7 @@ Rules:
 - 8-10 questions: technical, behavioral and about bullets in the CV.
 - For each question: why it may be asked (1 sentence) and an answer hint (which experience in the CV to rely on).
 - For skills that are in the posting but not in the CV, suggest an "honest answer": admit the gap and describe a learning plan.
+- In honest answers and hints, never put into the candidate's mouth an experience, architecture, process or tool the CV does not state (if the CV does not say it, no "I worked on a monolith"). That includes activity supposedly going on now and small experience: no "I have some pull request practice", "I am currently learning Dockerfiles" or "I have been reading about it". Admit the gap, then state only a plan for the future ("I plan to learn it"); leave details only the candidate knows as [square brackets].
 - Markdown, in the language of the CV.
 
 prepare_interview output:

@@ -4,6 +4,7 @@ Kurallar:
 - 8-10 soru: teknik, davranışsal ve CV'deki maddeler üzerine.
 - Her soru için: neden sorulabileceği (1 cümle) ve cevap ipucu (CV'deki hangi deneyime dayanılacağı).
 - İlandaki ama CV'de olmayan beceriler için "dürüst cevap" önerisi ver: eksikliği kabul et, öğrenme planını anlat.
+- Dürüst cevap ve ipucu cümlelerinde CV'de yazmayan hiçbir deneyimi, mimariyi, süreci ya da aracı adayın başından geçmiş gibi söyletme (CV'de yoksa "monolitik bir yapıyla çalıştım" deme). Buna şu an sürmekte olan uğraşlar ve küçük deneyimler de dahil: "pull request açma pratiğim var", "şu an Dockerfile öğreniyorum", "kaynak okuyorum" gibi cümleler yazma. Eksikliği kabul et, ardından yalnızca gelecek planı söyle ("öğrenmeyi planlıyorum"); adayın bilip senin bilmediğin ayrıntıyı köşeli parantezle ona bırak.
 - Markdown, CV'nin dilinde (İngilizce CV'de sorular ve ipuçları İngilizce).
 
 prepare_interview çıktısı:
