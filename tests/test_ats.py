@@ -1,7 +1,7 @@
 """Weighted ATS score, its breakdown and the job title line."""
 
 from app import persist, report, skills
-from app.checks import ats, run_all
+from app.checks import ats, leakage, run_all
 from app.providers import mock
 from conftest import ROOT
 
@@ -39,3 +39,11 @@ def test_checks_survive_saving_and_old_state_still_loads():
     del saved["ats_groups"], saved["title_match"]
     old = persist._checks_from(saved)
     assert old.ats_groups == [] and old.title_match is None
+
+
+def test_sql_work_named_with_the_database_counts():
+    job = {"required_skills": ["SQL sorgu optimizasyonu"]}
+    assert ats.score(CV, job)[0] == 100.0
+    assert leakage.check(CV, "SQL sorgu optimizasyonu yaptım.", job) == []
+    apart = "Beceriler: PostgreSQL\n- MongoDB üzerinde sorgu optimizasyonu yaptım."
+    assert ats.score(apart, job)[0] == 0.0 and leakage.check(apart, "SQL sorgu optimizasyonu", job)

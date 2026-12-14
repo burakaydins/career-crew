@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import re
 
-from app.checks.leakage import job_terms
+from app.checks.leakage import job_terms, named
 from app.checks.stem import has_term
 
 # (job field, name shown to the user, weight); a term listed twice counts in the first group
@@ -29,7 +29,7 @@ def score(cv: str, job: dict) -> tuple[float, list[str], list[str]]:
     terms = _weighted_terms(job)
     if not terms:
         return 0.0, [], []
-    matched = [t for t, _, _ in terms if has_term(cv, t)]
+    matched = [t for t, _, _ in terms if named(cv, t)]
     missing = [t for t, _, _ in terms if t not in matched]
     got = sum(weight for t, _, weight in terms if t in matched)
     return round(100 * got / sum(weight for _, _, weight in terms), 1), matched, missing
@@ -43,7 +43,7 @@ def breakdown(cv: str, job: dict) -> list[dict]:
         group = [t for t, name, _ in terms if name == label]
         if group:
             out.append({"group": label, "weight": weight, "total": len(group),
-                        "matched": sum(has_term(cv, t) for t in group)})
+                        "matched": sum(named(cv, t) for t in group)})
     return out
 
 

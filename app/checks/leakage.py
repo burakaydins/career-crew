@@ -28,8 +28,20 @@ def job_terms(job: dict) -> list[str]:
     return terms
 
 
+def named(cv: str, term: str) -> bool:
+    """The CV names the term. "SQL sorgu optimizasyonu" is also named by one line that says
+    "PostgreSQL ... sorgu optimizasyonu": the database and the work have to stand together."""
+    if has_term(cv, term):
+        return True
+    head, _, rest = term.partition(" ")
+    if head.lower() != "sql" or not rest:
+        return False
+    return any(has_term(line, rest) and any(has_term(line, alt) for alt in ["sql", *IMPLIED_BY["sql"]])
+               for line in cv.splitlines())
+
+
 def in_original(term: str, original_cv: str) -> bool:
-    if has_term(original_cv, term):
+    if named(original_cv, term):
         return True
     return any(has_term(original_cv, alt) for alt in IMPLIED_BY.get(term.lower(), []))
 
