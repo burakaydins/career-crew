@@ -100,7 +100,9 @@ Bitmiş bir çalıştırmayı yeniden oynatmak ya da CV'nize göre deneme mülak
 |---|---|
 | `--ilan` | İş ilanı: dosya (`.md`, `.txt`, `.pdf`, `.docx`, `.png`, `.jpg`) ya da `http(s)` adresi |
 | `--cv` | CV (aynı türler) |
-| `--mod` | `mock` (varsayılan), `claude-code` ya da `api` |
+| `--mod` | `mock` (varsayılan), `claude-code`, `api`, `openai`, `gemini` ya da `ollama` |
+| `--model` | `openai`, `gemini` ve `ollama` modlarında model adı |
+| `--base-url` | Aynı modlarda başka bir sunucu adresi |
 | `--dil` | Ajan promptlarının dili: `tr` (varsayılan) ya da `en` |
 | `--runs` | Çalıştırma klasörlerinin yeri (varsayılan `runs/`) |
 | `--evet` | İlan okuma onayını sorma (ders onayını atlamaz) |
@@ -375,7 +377,7 @@ Görev durumlarını A2A'dan aldım: `submitted → working → completed / reje
 | `app/tasks.py` | `Task`, `Message`, `TextPart`, `FilePart`, `DataPart`, `Artifact` |
 | `app/events.py` | Event Bus ve `events.jsonl` kaydı |
 | `app/registry.py` | Agent Card'ları ve seçilen dildeki promptları yükler |
-| `app/providers/` | `mock`, `claude_code`, `api` ve ortak JSON zarfı ayrıştırıcısı |
+| `app/providers/` | `mock`, `claude_code`, `api`, `openai_compat` ve ortak JSON zarfı ayrıştırıcısı |
 | `app/checks/` | `coverage`, `evidence`, `leakage`, `dates`, `numbers`, `titles`, `structure`, `ats`, ön yazı için `documents` |
 | `app/report.py` | `report.md`: skorlar, turlar, açık sorunlar, değişiklikler |
 | `app/memory.py` | Dersler: eleme kuralları, `memory/lessons.json`, prompt bölümü |
@@ -390,6 +392,9 @@ Görev durumlarını A2A'dan aldım: `submitted → working → completed / reje
 |---|---|---|
 | `api` | Claude aboneliği olmayanlar için, kendi Anthropic API anahtarınızla | Kendi API kullanımınız |
 | `claude-code` | Kendi Claude Pro/Max aboneliğinizle kişisel kullanım | Ek ücret yok, abonelik limitine tabi |
+| `openai` | Kendi OpenAI anahtarınızla | Kendi API kullanımınız |
+| `gemini` | Kendi Google AI Studio anahtarınızla | Google'ın koşullarına bağlı |
+| `ollama` | Kendi bilgisayarınızdaki modelle, CV dışarı çıkmaz | Ücretsiz |
 | `mock` | Demo ve geliştirme | Ücretsiz |
 
 `api` modu için `ANTHROPIC_API_KEY` ortam değişkenini ayarlayın ya da `.env.example` dosyasını `.env` adıyla kopyalayıp anahtarı içine yazın. Anahtar koda ya da loglara yazılmıyor. Bu modu kendi işim için kullanmadığımdan gerçek API ile henüz çalıştırmadım. İstek biçimi ve hata yönetimi sahte bir istemciyle test ediliyor, ama bir sorun çıkarsa issue açarsanız sevinirim.
@@ -397,6 +402,24 @@ Görev durumlarını A2A'dan aldım: `submitted → working → completed / reje
 `claude-code` modu için Claude Code kurulu olmalı ve `claude auth login` ile giriş yapılmış olmalı. Ajanlar sizin global ayarlarınızı, eklentilerinizi, hook'larınızı ve MCP sunucularınızı yüklemeden çalışıyor, hiçbir araca da erişemiyor. Ortamda `ANTHROPIC_API_KEY` tanımlıysa bu mod onu kaldırıyor, böylece ücret API'ye değil aboneliğe yansıyor. Benim denememde bir çalıştırma iki dakika kadar sürdü.
 
 > Kullanım şartları: `claude-code` modu herkesin kendi aboneliğiyle, kendi bilgisayarında kişisel kullanımı için var. Proje bir hizmet olarak sunulmuyor. Claude Code giriş bilgileri okunmuyor ya da başka bir yere taşınmıyor, sadece resmî `claude` komutu çağrılıyor. Bu modu kullananlar Anthropic kullanım şartlarına uymaktan kendileri sorumlu.
+
+### OpenAI, Gemini ve Ollama
+
+```bash
+career-crew --ilan ilan.pdf --cv cv.docx --mod openai --model MODEL_ADI
+career-crew --ilan ilan.pdf --cv cv.docx --mod gemini --model MODEL_ADI
+career-crew --ilan ilan.pdf --cv cv.docx --mod ollama --model MODEL_ADI
+```
+
+Model adını koda yazmadım, sık değişiyor: `--model` ile ya da `.env` içinde `CAREER_CREW_MODEL` ile veriyorsunuz. Anahtarlar `OPENAI_API_KEY` ve `GEMINI_API_KEY`. Ek paket gerekmiyor, istekler standart kütüphaneyle gidiyor (`app/providers/openai_compat.py`). Kod kontrolleri sağlayıcıdan bağımsız, hepsinde aynı çalışıyor.
+
+Gemini'nin ücretsiz katmanında gönderdiğiniz içerik Google tarafından ürün geliştirmede kullanılabiliyor ve insanlarca incelenebiliyor ([şartlar](https://ai.google.dev/gemini-api/terms)). CV kişisel veri, bunu bilerek seçin.
+
+`ollama` modunda CV bilgisayarınızdan çıkmıyor. Ollama'nın varsayılan bağlam penceresi kısa olabildiği ve uzun metni haber vermeden kestiği için pencereyi metnin uzunluğuna göre ben ayarlıyorum. Küçük modeller Türkçede ve JSON biçiminde zorlanabilir; biçim bozuk gelirse bir kez yeniden soruyorum.
+
+`--base-url` ile OpenAI uyumlu başka bir sunucuya (ya da başka makinedeki Ollama'ya) bağlanabilirsiniz. O adrese yalnızca `CAREER_CREW_API_KEY` gönderiliyor, OpenAI ya da Gemini anahtarınız gönderilmiyor. Yönlendirmeler izlenmiyor.
+
+Bu üç modu gerçek bir modelle henüz denemedim, sahte bir sunucuyla test ediliyor. Görsel ve taranmış PDF okuma bu modlarda yok.
 
 ## Diller
 
@@ -412,7 +435,7 @@ Görev durumlarını A2A'dan aldım: `submitted → working → completed / reje
 |---|---|
 | `claude-code` | `claude -p` komutuna `--input-format stream-json` ile görsel ve PDF bloğu gönderiliyor. Bir ilan görüntüsüyle ve taranmış bir PDF ile elle denedim, çalıştı. Ajanlarda olduğu gibi araçsız ve ayarsız çalışıyor |
 | `api` | Görsel için `image`, PDF için `document` bloğu gönderiliyor (görsel 5 MB ile sınırlı, API kuralı). Gerçek API ile denenmedi, anahtarım olmadığı için. İstek biçimi sahte istemciyle test ediliyor |
-| `mock` | Görsel okuyamaz, bunu söyleyen bir hata veriyor |
+| `mock`, `openai`, `gemini`, `ollama` | Görsel okuyamaz, bunu söyleyen bir hata veriyor |
 
 ## Gizlilik
 

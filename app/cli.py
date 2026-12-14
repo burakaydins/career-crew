@@ -41,7 +41,40 @@ COLLAPSE_AFTER = 5  # a long list of code findings is shown as the first 3 plus 
 EXIT_PAUSED = 75  # EX_TEMPFAIL: not an error, run again later with --devam
 
 
-def make_provider(mode: str, mock_delay: float):
+MODES = ["mock", "claude-code", "api", "openai", "gemini", "ollama"]
+GEMINI_NOTICE = ("Gemini'nin ücretsiz katmanında gönderdiğiniz içerik Google tarafından ürün geliştirmede kullanılabilir "
+                 "ve insanlarca incelenebilir. CV kişisel veridir: https://ai.google.dev/gemini-api/terms")
+
+
+def add_provider_options(p: argparse.ArgumentParser) -> None:
+    p.add_argument("--mod", default="mock", choices=MODES, help="Model sağlayıcısı (varsayılan: mock)")
+    p.add_argument("--model", help="openai, gemini, ollama modlarında model adı (ya da CAREER_CREW_MODEL)")
+    p.add_argument("--base-url", help="openai, gemini, ollama modlarında başka bir sunucu adresi; anahtar CAREER_CREW_API_KEY")
+
+
+def provider_options(args: argparse.Namespace) -> dict:
+    """Only what was given: the other modes take no options."""
+    return {k: v for k, v in (("model", args.model), ("base_url", args.base_url)) if v}
+
+
+def provider_flags(args: argparse.Namespace) -> str:
+    """The provider options again, for the command that resumes a run."""
+    flags = f"--mod {args.mod}"
+    if args.model:
+        flags += f" --model {args.model}"
+    if args.base_url:
+        flags += f" --base-url {args.base_url}"
+    return flags
+
+
+def make_provider(mode: str, mock_delay: float, model: str | None = None, base_url: str | None = None):
+    if mode in ("openai", "gemini", "ollama"):
+        from app.providers.openai_compat import OpenAICompatProvider
+        if mode == "gemini" and not base_url:
+            console.print(f"[yellow]{GEMINI_NOTICE}[/]")
+        return OpenAICompatProvider(mode, model, base_url)
+    if model or base_url:
+        raise ProviderError("--model ve --base-url yalnızca openai, gemini ve ollama modlarında kullanılır")
     if mode == "mock":
         from app.providers.mock import MockProvider
         return MockProvider(delay=mock_delay)
@@ -162,7 +195,7 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
     p.add_argument("--devam", type=Path, metavar="KLASÖR", help="Duraklayan ya da yarıda kalan çalıştırmayı sürdür (runs/...)")
     p.add_argument("--pdf", action="store_true", help="CV ve ön yazıyı PDF olarak da üret")
     p.add_argument("--hafiza", type=Path, default=DEFAULT_DIR, help="Derslerin tutulduğu klasör (varsayılan: memory/)")
-    p.add_argument("--mod", default="mock", choices=["mock", "claude-code", "api"], help="Model sağlayıcısı (varsayılan: mock)")
+    add_provider_options(p)
     p.add_argument("--dil", default=DEFAULT_LANG, choices=LANGUAGES, help="Ajan promptlarının dili (varsayılan: tr)")
     p.add_argument("--runs", default=Path("runs"), type=Path, help="Çalıştırma klasörlerinin yeri (varsayılan: runs/)")
     p.add_argument("--evet", action="store_true", help="İlan okuma onayını sorma")
@@ -176,7 +209,7 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
 def parse_web_args(argv: list[str]) -> argparse.Namespace:
     p = argparse.ArgumentParser(prog="career-crew web", description="Yerel web arayüzü (yalnızca 127.0.0.1).")
     p.add_argument("--port", type=int, default=8765, help="Port (varsayılan: 8765)")
-    p.add_argument("--mod", default="mock", choices=["mock", "claude-code", "api"], help="Model sağlayıcısı (varsayılan: mock)")
+    add_provider_options(p)
     p.add_argument("--dil", default=DEFAULT_LANG, choices=LANGUAGES, help="Varsayılan prompt dili (arayüzden değiştirilebilir)")
     p.add_argument("--runs", default=Path("runs"), type=Path, help="Çalıştırma klasörlerinin yeri (varsayılan: runs/)")
     p.add_argument("--hizli", action="store_true", help="mock modunda bekleme yapma")
@@ -188,7 +221,7 @@ def parse_web_args(argv: list[str]) -> argparse.Namespace:
 def web_main(argv: list[str]) -> int:
     args = parse_web_args(argv)
     try:
-        provider = make_provider(args.mod, 0.0 if args.hizli else 0.6)
+        provider = make_provider(args.mod, 0.0 if args.hizli else 0.6, **provider_options(args))
     except ProviderError as e:
         console.print(f"[red]{e}[/]")
         return 2
@@ -330,7 +363,7 @@ def interview_main(argv: list[str]) -> int:
 
     p = argparse.ArgumentParser(prog="career-crew mulakat", description="Bitmiş bir çalıştırmanın CV'sine göre deneme mülakatı yap.")
     p.add_argument("klasor", type=Path, metavar="KLASÖR", help="Çalıştırma klasörü (runs/...)")
-    p.add_argument("--mod", default="mock", choices=["mock", "claude-code", "api"], help="Model sağlayıcısı (varsayılan: mock)")
+    add_provider_options(p)
     p.add_argument("--soru", type=int, default=interview.DEFAULT_COUNT, help=f"Soru sayısı (varsayılan: {interview.DEFAULT_COUNT}, en fazla {interview.MAX_COUNT})")
     p.add_argument("--betik", action="store_true", help="mock modunda hazır cevapları kullan (demo ve test için)")
     args = p.parse_args(argv)
@@ -342,7 +375,7 @@ def interview_main(argv: list[str]) -> int:
         console.print("[red]Etkileşimli bir terminal gerekli: cevapları sen yazacaksın.[/]")
         return 2
     try:
-        provider = make_provider(args.mod, 0.0)
+        provider = make_provider(args.mod, 0.0, **provider_options(args))
     except ProviderError as e:
         console.print(f"[red]{e}[/]")
         return 2
@@ -397,7 +430,7 @@ def main(argv: list[str] | None = None) -> int:
         return lessons_main(argv[1:])
     args = parse_args(argv)
     try:
-        provider = make_provider(args.mod, 0.0 if args.hizli else 0.6)
+        provider = make_provider(args.mod, 0.0 if args.hizli else 0.6, **provider_options(args))
     except ProviderError as e:
         console.print(f"[red]{e}[/]")
         return 2
@@ -475,15 +508,15 @@ def main(argv: list[str] | None = None) -> int:
     except RunPaused as e:
         console.print(f"[yellow]Limit doldu, süreç duraklatıldı ({e}).[/]")
         console.print("Durum kaydedildi. Limit yenilenince şu komutla kaldığı yerden devam edin:")
-        console.print(f"  career-crew --devam {run_dir} --mod {args.mod}")
+        console.print(f"  career-crew --devam {run_dir} {provider_flags(args)}")
         return EXIT_PAUSED
     except RunFailed as e:
         console.print(f"[red]Süreç durdu: {e}[/]")
-        console.print(f"[dim]Kayıt: {run_dir / 'events.jsonl'}. Adımlar kayıtlı, şunu deneyebilirsiniz: career-crew --devam {run_dir} --mod {args.mod}[/]")
+        console.print(f"[dim]Kayıt: {run_dir / 'events.jsonl'}. Adımlar kayıtlı, şunu deneyebilirsiniz: career-crew --devam {run_dir} {provider_flags(args)}[/]")
         return 1
     except KeyboardInterrupt:
         console.print("\n[yellow]İptal edildi.[/]")
-        console.print(f"[dim]Kaldığı yerden devam için: career-crew --devam {run_dir} --mod {args.mod}[/]")
+        console.print(f"[dim]Kaldığı yerden devam için: career-crew --devam {run_dir} {provider_flags(args)}[/]")
         return 130
     review_lessons(state, store)
     return 0
