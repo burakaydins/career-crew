@@ -53,7 +53,8 @@ def build(s: RunState) -> str:
 
     lines += ["## Turlar", "", "| Tur | Kod hatası | Doğrulayıcı | Puan |", "|---|---|---|---|"]
     for r in s.rounds:
-        lines.append(f"| {r['iteration']} | {r['errors']} | {r['decision']} | {r['score']} |")
+        decision = "Onay" if r["decision"] == "approve" else "Ret"
+        lines.append(f"| {r['iteration']} | {r['errors']} | {decision} | {r['score']} |")
     lines.append("")
 
     if checks:
