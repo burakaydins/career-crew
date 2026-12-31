@@ -153,3 +153,45 @@ label.inline { display: inline-flex; gap: .5rem; align-items: center; font-size:
 
 .board-add { display: flex; gap: .5rem; align-items: center; margin-top: .6rem; flex-wrap: wrap; }
 #board-list li span { flex: 1; }
+
+.tabs, .doc-tabs { display: flex; gap: .25rem; border-bottom: 1px solid var(--border); margin-bottom: 1rem; flex-wrap: wrap; }
+.tabs button, .doc-tabs button { background: none; border: 0; border-bottom: 2px solid transparent; color: var(--muted); font: inherit; padding: .45rem .8rem; cursor: pointer; }
+.tabs button[aria-selected="true"], .doc-tabs button[aria-selected="true"] { color: var(--text); border-bottom-color: var(--accent); font-weight: 600; }
+.modes { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; margin-bottom: .7rem; }
+.modes button { background: none; border: 0; color: var(--muted); font: inherit; font-size: .85rem; padding: .3rem .9rem; cursor: pointer; }
+.modes button[aria-pressed="true"] { background: var(--accent); color: var(--accent-text); }
+.more { margin: 1rem 0; }
+.more summary, #process-summary { cursor: pointer; color: var(--accent); }
+#process-summary { margin-bottom: .8rem; }
+.more .options { margin: .7rem 0 0; }
+
+.result { max-width: 1200px; margin: 0 auto 1rem; }
+.result h2 { color: var(--text); font-size: .95rem; text-transform: none; letter-spacing: 0; }
+.result-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; flex-wrap: wrap; }
+.result-head .lead { margin-bottom: .8rem; }
+.downloads { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; margin-bottom: .6rem; }
+.download { display: inline-flex; gap: .6rem; align-items: center; border: 1px solid var(--border); background: var(--surface); border-radius: 10px; padding: .4rem .8rem; font-size: .9rem; }
+.download a { color: var(--accent); }
+#res-lessons .gate { margin-bottom: 1rem; }
+.result-cols { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 1rem; align-items: start; }
+.reqs, .findings { list-style: none; margin: 0; padding: 0; display: grid; gap: .6rem; }
+.req-head { display: flex; gap: .45rem; align-items: center; flex-wrap: wrap; }
+.reqs p { margin: .1rem 0 0 1.4rem; overflow-wrap: anywhere; }
+.reqs .mark { width: 1rem; font-weight: 700; }
+.reqs .found .mark { color: var(--ok); }
+.reqs .missing .mark { color: var(--warn); }
+.findings { gap: .35rem; font-size: .88rem; }
+.findings li.e { color: var(--bad); } .findings li.w { color: var(--warn); }
+/* A sheet of paper in both themes, close to what the PDF looks like. */
+.paper { background: #fff; color: #1b1f27; border: 1px solid var(--border); border-radius: 6px; padding: 2rem 2.25rem; margin-top: .6rem; max-height: 70vh; overflow: auto; overflow-wrap: anywhere; font-size: .9rem; }
+.paper h2 { font-size: 1.5rem; color: #1f4e8c; text-transform: none; letter-spacing: 0; margin: 0 0 .4rem; }
+.paper h3 { font-size: 1.05rem; color: #1f4e8c; border-bottom: 1px solid #1f4e8c; margin: 1rem 0 .5rem; }
+.paper h4 { font-size: .95rem; margin: .8rem 0 .3rem; }
+.paper p { margin: .35rem 0; } .paper ul { margin: .3rem 0; padding-left: 1.2rem; }
+.paper table { border-collapse: collapse; margin: .5rem 0; font-size: .85rem; }
+.paper th, .paper td { border: 1px solid #d9dde4; padding: .2rem .55rem; text-align: left; vertical-align: top; }
+.paper .add { background: #dff5e8; }
+@media (max-width: 760px) {
+  .result-cols { grid-template-columns: 1fr; }
+  .paper { padding: 1rem; }
+}

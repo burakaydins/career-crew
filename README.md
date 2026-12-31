@@ -8,7 +8,7 @@
 
 Aynı çalıştırma web arayüzünde:
 
-![career-crew web arayüzü: solda adımlar, ortada ajanların konuşması, sağda skorlar ve CV karşılaştırması](docs/web-demo.gif)
+![career-crew web arayüzü: ajanlar canlı çalışıyor, sonunda ilanın istekleri ve hazır CV yan yana görünüyor](docs/web-demo.gif)
 
 Denemek için hesap gerekmiyor, sahte bir CV ve ilanla çalışan `mock` modu var:
 
@@ -134,9 +134,13 @@ Adres dışarıdan geldiği için programın bilgisayarınızdaki ya da yerel a�
 career-crew web
 ```
 
-Komut `http://127.0.0.1:8765` adresinde bir sayfa açıyor ve tarayıcıyı da açıyor. Üç sütunu var (yukarıdaki GIF, `docs/web.png` dosyasında da son hâli var). Solda süreç adımları ve durumları, ortada ajanların canlı konuşması, sağda skorlar, çıktı dosyaları ve orijinal CV ile uyarlanmış CV'nin karşılaştırması (eklenen satırlar yeşil, çıkarılanlar kırmızı, "Büyüt" ile iki CV yan yana açılıyor). İlan okuma onayı terminaldeki soru yerine konuşmanın içinde bir düğme olarak çıkıyor: onaylayabilir ya da ne düzeltileceğini yazabilirsiniz. Açık ve koyu tema var, telefon genişliğinde sütunlar alt alta diziliyor.
+Komut `http://127.0.0.1:8765` adresinde bir sayfa açıyor ve tarayıcıyı da açıyor. Açılışta üç sekme var: yeni başvuru, geçmiş ve başvurularım. İlanı dosya, metin ya da adres olarak; CV'yi dosya ya da metin olarak veriyorsunuz. Seyrek kullanılan seçenekler "Diğer seçenekler" altında.
 
-İlanı ve CV'yi sürükleyip bırakabilir ya da metin olarak yapıştırabilirsiniz. Dosya türü ve 10 MB sınırı hem tarayıcıda hem sunucuda denetleniyor. Sayfa adresindeki `#run=...` kısmı sayesinde sekmeyi yenileseniz de süreç baştan oynatılıyor. Açılış sayfasındaki "Geçmiş çalıştırmalar" listesinde her kayıt için "yeniden oynat" ve "mülakat yap" düğmeleri var.
+Süreç çalışırken solda adımlar, ortada ajanların canlı konuşması, sağda skorlar ve CV karşılaştırması görünüyor. İlan okuma onayı konuşmanın içinde bir düğme olarak çıkıyor: onaylayabilir ya da ne düzeltileceğini yazabilirsiniz.
+
+Süreç bitince sonuç ekranı açılıyor (`docs/web.png`). Solda ilanın istediği her beceri, CV'de varsa geçtiği cümleyle, yoksa "eklenmedi" notuyla listeleniyor. Sağda CV, ön yazı, mülakat notu ve rapor sayfa görünümünde duruyor; "Değişiklikleri göster" CV'de eklenen ve değişen satırları boyuyor. Altta göndermeden önce bakmanız gereken kod uyarıları var. Liste koddan geliyor, ek model çağrısı yok. Ajan konuşması bir tıkla yeniden açılıyor. Açık ve koyu tema var, telefon genişliğinde sütunlar alt alta diziliyor.
+
+Dosya türü ve 10 MB sınırı hem tarayıcıda hem sunucuda denetleniyor. Sayfa adresindeki `#run=...` kısmı sayesinde sekmeyi yenileseniz de süreç baştan oynatılıyor. "Geçmiş" sekmesinde her kayıt için "yeniden oynat", "mülakat yap" ve "listeye ekle" düğmeleri var.
 
 | Seçenek | Açıklama |
 |---|---|
@@ -149,7 +153,7 @@ Komut `http://127.0.0.1:8765` adresinde bir sayfa açıyor ve tarayıcıyı da a
 
 Sunucu yalnızca `127.0.0.1` adresini dinliyor, başka adres seçeneği yok. Bunun üstüne iki kontrol daha koydum. Host başlığı `127.0.0.1` ya da `localhost` değilse istek reddediliyor (DNS rebinding'e karşı). Yazma istekleri başka bir sitenin sayfasından gelmişse, yani Origin başlığı bu sunucunun adresi değilse, reddediliyor. Yine de bir ağ servisi olarak tasarlanmadı: kimlik doğrulaması yok, aynı anda tek süreç çalışıyor.
 
-Arayüz düz HTML, CSS ve JavaScript. Derleme adımı ve CDN yok, `app/web/static/` altındaki üç dosyadan ibaret. Olaylar terminaldeki ile aynı Event Bus'tan geliyor, tarayıcıya SSE ile akıyor. Süreç arka plandaki bir iş parçacığında çalışıyor, orchestrator'ın mantığı web için kopyalanmadı.
+Arayüz düz HTML, CSS ve JavaScript. Derleme adımı ve CDN yok, `app/web/static/` altındaki birkaç dosyadan ibaret. Olaylar terminaldeki ile aynı Event Bus'tan geliyor, tarayıcıya SSE ile akıyor. Süreç arka plandaki bir iş parçacığında çalışıyor, orchestrator'ın mantığı web için kopyalanmadı.
 
 ## Replay
 

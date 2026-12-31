@@ -70,6 +70,13 @@ document.querySelectorAll(".drop-card").forEach((card) => {
   const kind = card.dataset.kind;
   const zone = $(".dropzone", card);
   const input = $("input[type=file]", card);
+  card.dataset.mode = "file";
+  card.querySelectorAll(".modes button").forEach((b) => b.addEventListener("click", () => {
+    card.dataset.mode = b.dataset.mode;
+    card.querySelectorAll(".modes button").forEach((o) => o.setAttribute("aria-pressed", String(o === b)));
+    card.querySelectorAll("[data-input]").forEach((d) => (d.hidden = d.dataset.input !== b.dataset.mode));
+    showError("");
+  }));
   zone.addEventListener("click", () => input.click());
   zone.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); input.click(); } });
   input.addEventListener("change", () => { if (input.files[0]) setPicked(card, kind, input.files[0]); input.value = ""; });
@@ -86,11 +93,17 @@ $("#form").addEventListener("submit", async (e) => {
   showError("");
   const fd = new FormData();
   for (const [kind, label] of [["ilan", "İlan"], ["cv", "CV"]]) {
+    // Only what is on screen counts: something left in a hidden tab must not be sent.
+    const mode = $(`.drop-card[data-kind=${kind}]`).dataset.mode;
     const text = $(`#${kind}-text`).value.trim();
-    if (picked[kind]) fd.append(`${kind}_file`, picked[kind]);
-    else if (text) fd.append(`${kind}_text`, text);
-    else if (kind === "ilan" && $("#ilan-url").value.trim()) fd.append("ilan_url", $("#ilan-url").value.trim());
-    else { showError(`${label} eksik: dosya yükle ya da metin yapıştır`); return; }
+    if (mode === "file" && picked[kind]) fd.append(`${kind}_file`, picked[kind]);
+    else if (mode === "text" && text) fd.append(`${kind}_text`, text);
+    else if (mode === "url" && $("#ilan-url").value.trim()) fd.append("ilan_url", $("#ilan-url").value.trim());
+    else {
+      const missing = { file: "bir dosya seç", text: "metni yapıştır", url: "adresi yaz" }[mode];
+      showError(`${label} eksik: ${missing}`);
+      return;
+    }
   }
   fd.append("lang", $("#lang").value);
   fd.append("auto_yes", $("#auto-yes").checked ? "1" : "0");
@@ -163,7 +176,8 @@ function bubble(agent, text, cls) {
   m.style.setProperty("--c", info.color);
   const who = el("div", "who");
   who.append(el("span", "dot"), el("span", "", info.name));
-  m.append(who, el("p", "", text));
+  // Folder paths the agents mention ("→ output/cv.md") mean nothing to the reader.
+  m.append(who, el("p", "", text.replace(/\s*→\s*(?:work|output|inputs)\/[\w.-]*\w/g, "")));
   chat.append(m);
   scrollChat();
   return m;
@@ -328,7 +342,9 @@ async function finish(data) {
     if (a) setAts("after", a[1]);
   }
   await loadFiles();
-  showLessons();
+  const shown = await showResult();
+  showLessons(shown ? $("#res-lessons") : chat);
+  if (shown) { $("#banner").hidden = true; return; }
   const banner = $("#banner");
   banner.className = "banner ok";
   banner.textContent = data && data.converged
@@ -338,7 +354,7 @@ async function finish(data) {
 }
 
 // ---- lessons (memory) --------------------------------------------------------
-async function showLessons() {
+async function showLessons(target) {
   if (!config.memory) return;
   const res = await fetch(`/api/runs/${runId}/lessons`);
   if (!res.ok) return;
@@ -375,8 +391,8 @@ async function showLessons() {
     g.append(actions);
   }
   g.append(msg);
-  chat.append(g);
-  scrollChat();
+  target.append(g);
+  if (target === chat) scrollChat();
 }
 
 async function loadLessonList() {
@@ -478,6 +494,7 @@ async function loadHistory() {
   if (!res.ok) return;
   const list = await res.json();
   $("#history").hidden = !list.length;
+  $("#past-empty").hidden = !!list.length;
   const ul = $("#history-list");
   ul.replaceChildren();
   for (const h of list) {
@@ -687,12 +704,20 @@ function startRun(id, replaying) {
   setAts("before", 0); setAts("after", 0);
   $("#ats-before-t").textContent = $("#ats-after-t").textContent = "–";
   chat.replaceChildren();
+  resetResult();
   renderCompare();
   buildSteps();
   connect();
 }
 
-$("#new-run").addEventListener("click", () => { history.replaceState(null, "", location.pathname); location.reload(); });
+function newRun() { history.replaceState(null, "", location.pathname); location.reload(); }
+$("#new-run").addEventListener("click", newRun);
+$("#res-new").addEventListener("click", newRun);
+
+document.querySelectorAll(".tabs button").forEach((tab) => tab.addEventListener("click", () => {
+  document.querySelectorAll(".tabs button").forEach((t) => t.setAttribute("aria-selected", String(t === tab)));
+  document.querySelectorAll("[data-panel]").forEach((p) => (p.hidden = p.dataset.panel !== tab.dataset.tab));
+}));
 
 // ---- boot ------------------------------------------------------------------
 (async function boot() {
@@ -702,7 +727,9 @@ $("#new-run").addEventListener("click", () => { history.replaceState(null, "", l
     showError("Sunucuya ulaşılamadı. career-crew web çalışıyor mu?");
     return;
   }
-  $("#mode-badge").textContent = "mod: " + config.mode;
+  const modes = { mock: "Deneme modu (gerçek model yok)", "claude-code": "Claude aboneliği", api: "Claude API",
+    openai: "OpenAI", gemini: "Gemini", ollama: "Ollama (bu bilgisayarda)" };
+  $("#mode-badge").textContent = modes[config.mode] || config.mode;
   $("#lang").value = config.lang;
   document.querySelectorAll(".max-mb").forEach((n) => (n.textContent = config.max_mb));
   $("#mock-note").hidden = config.mode !== "mock";

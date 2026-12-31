@@ -31,6 +31,7 @@ from app.fetch import FetchError, fetch_job, is_url
 from app.inputs import MAX_BYTES, InputError, check_upload, read_input
 from app import interview as interview_mod, persist, pool, replay as replay_mod, tracker
 from app.markdown import DEFAULT_THEME, THEMES
+from app.web import summary
 from app.memory import LessonStore, MemoryError_
 from app.orchestrator import Orchestrator, RunFailed, RunPaused, create_run_dir
 from app.providers.mock import MOCK_ANSWERS
@@ -684,6 +685,16 @@ def create_app(provider, runs_dir: Path = Path("runs"), mode: str = "mock", lang
     @app.get("/api/runs/{run_id}/cv/original")
     def original_cv(run_id: str):
         return PlainTextResponse(get_run(run_id).cv_text)
+
+    @app.get("/api/runs/{run_id}/summary")
+    def run_summary(run_id: str):
+        run = get_run(run_id)
+        if run.run_dir is None:
+            raise HTTPException(404, "Henüz sonuç yok")
+        try:
+            return summary.build(run.run_dir)
+        except persist.StateError as e:
+            raise HTTPException(404, str(e)) from e
 
     @app.get("/api/runs/{run_id}/files")
     def list_files(run_id: str):

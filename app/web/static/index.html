@@ -20,6 +20,12 @@
   <section id="start" class="start">
     <h1>İlana göre CV uyarla, uydurma yapmadan</h1>
     <p class="lead">İlanı ve CV'ni ver. Altı ajan çalışır, sen konuşmayı canlı izlersin. Veriler yalnızca bu bilgisayarda ve seçili model sağlayıcısında kalır.</p>
+    <nav class="tabs" role="tablist" aria-label="Bölümler">
+      <button type="button" role="tab" data-tab="new" aria-selected="true">Yeni başvuru</button>
+      <button type="button" role="tab" data-tab="past" aria-selected="false">Geçmiş</button>
+      <button type="button" role="tab" data-tab="board" aria-selected="false">Başvurularım</button>
+    </nav>
+    <div data-panel="new">
     <section id="paused" class="card" hidden>
       <h2>Duraklamış çalıştırmalar</h2>
       <p class="hint">Kullanım limiti dolunca duran süreçler. Limit yenilendiyse kaldığı yerden devam eder.</p>
@@ -29,6 +35,12 @@
       <div class="drops">
         <div class="drop-card" data-kind="ilan">
           <h2>İş ilanı</h2>
+          <div class="modes" role="group" aria-label="İş ilanı nasıl verilecek">
+            <button type="button" data-mode="file" aria-pressed="true">Dosya</button>
+            <button type="button" data-mode="text" aria-pressed="false">Metin</button>
+            <button type="button" data-mode="url" aria-pressed="false">Adres</button>
+          </div>
+          <div data-input="file">
           <div class="dropzone" tabindex="0" role="button" aria-label="İlan dosyası seç">
             <input type="file" accept=".md,.txt,.pdf,.docx,.png,.jpg,.jpeg" hidden>
             <p class="dz-main">Dosyayı buraya bırak ya da tıkla</p>
@@ -36,13 +48,23 @@
             <p class="dz-file" hidden></p>
           </div>
           <button type="button" class="link clear-file" hidden>Dosyayı kaldır</button>
-          <label class="or" for="ilan-text">ya da metni yapıştır</label>
+          </div>
+          <div data-input="text" hidden>
+          <label class="or" for="ilan-text">Metni yapıştır</label>
           <textarea id="ilan-text" rows="6" placeholder="İlan metni"></textarea>
-          <label class="or" for="ilan-url">ya da ilan adresini ver</label>
+          </div>
+          <div data-input="url" hidden>
+          <label class="or" for="ilan-url">İlanın internet adresi</label>
           <input type="url" id="ilan-url" class="url" placeholder="https://...">
+          </div>
         </div>
         <div class="drop-card" data-kind="cv">
           <h2>CV</h2>
+          <div class="modes" role="group" aria-label="CV nasıl verilecek">
+            <button type="button" data-mode="file" aria-pressed="true">Dosya</button>
+            <button type="button" data-mode="text" aria-pressed="false">Metin</button>
+          </div>
+          <div data-input="file">
           <div class="dropzone" tabindex="0" role="button" aria-label="CV dosyası seç">
             <input type="file" accept=".md,.txt,.pdf,.docx,.png,.jpg,.jpeg" hidden>
             <p class="dz-main">Dosyayı buraya bırak ya da tıkla</p>
@@ -50,12 +72,17 @@
             <p class="dz-file" hidden></p>
           </div>
           <button type="button" class="link clear-file" hidden>Dosyayı kaldır</button>
-          <label class="or" for="cv-text">ya da metni yapıştır</label>
+          </div>
+          <div data-input="text" hidden>
+          <label class="or" for="cv-text">Metni yapıştır</label>
           <textarea id="cv-text" rows="6" placeholder="CV metni"></textarea>
+          </div>
         </div>
       </div>
-      <div class="options">
-        <label>Ajan dili
+      <details class="more">
+        <summary>Diğer seçenekler</summary>
+        <div class="options">
+        <label>Ajanların dili
           <select id="lang">
             <option value="tr">Türkçe</option>
             <option value="en">English</option>
@@ -72,12 +99,17 @@
             <option value="modern">Modern</option>
           </select>
         </label>
-        <p id="mock-note" class="hint" hidden>mock modu hazır senaryoyu oynatır, ajanlar her zaman Türkçe konuşur.</p>
+
       </div>
+      </details>
+      <p id="mock-note" class="hint" hidden>Deneme modunda hazır bir örnek oynatılır: dosyaların bir modele gönderilmez, sonuç da onlara göre değişmez.</p>
       <p id="form-error" class="error" role="alert" hidden></p>
       <button id="go" class="primary" type="submit">Başlat</button>
-      <p class="hint">Görsel ve taranmış PDF'ler model tarafından okunur (mock modunda okunamaz). Yapay zekâ çıktıları hatalı olabilir, göndermeden önce kendin kontrol et.</p>
+      <p class="hint">Görsel ve taranmış PDF'ler model tarafından okunur (deneme modunda okunamaz). Yapay zekâ çıktıları hatalı olabilir, göndermeden önce kendin kontrol et.</p>
     </form>
+    </div>
+    <div data-panel="past" hidden>
+    <p id="past-empty" class="hint">Henüz bir çalıştırma yok.</p>
     <section id="history" class="card" hidden>
       <h2>Geçmiş çalıştırmalar</h2>
       <p class="hint">Kayıtlı bir süreci aynı arayüzde yeniden oynat, ya da o başvurunun CV'sine göre deneme mülakatı yap.</p>
@@ -91,6 +123,13 @@
       </label>
       <ul id="history-list" class="files"></ul>
     </section>
+    <section id="lessons-box" class="card" hidden>
+      <h2>Kayıtlı dersler</h2>
+      <p class="hint">Onayladığın tercihler, sonraki çalıştırmalarda ilgili ajana eklenir. Yalnızca bu bilgisayarda saklanır.</p>
+      <ul id="lesson-list" class="files"></ul>
+    </section>
+    </div>
+    <div data-panel="board" hidden>
     <section id="board-box" class="card" hidden>
       <h2>Başvurularım</h2>
       <p class="hint">Yalnızca bu bilgisayarda tutulur, hiçbir yere gönderilmez ve ajanlara verilmez. Geçmiş çalıştırmalardaki "listeye ekle" düğmesiyle ya da buradan ekle.</p>
@@ -102,16 +141,42 @@
       </form>
       <p id="board-error" class="error" role="alert" hidden></p>
     </section>
-    <section id="lessons-box" class="card" hidden>
-      <h2>Kayıtlı dersler</h2>
-      <p class="hint">Onayladığın tercihler, sonraki çalıştırmalarda ilgili ajana eklenir. Yalnızca bu bilgisayarda saklanır.</p>
-      <ul id="lesson-list" class="files"></ul>
-    </section>
+    </div>
   </section>
 
   <section id="run" class="run" hidden>
     <div id="banner" class="banner" role="alert" hidden></div>
     <p id="replay-note" class="hint" hidden>Kayıttan yeniden oynatılıyor, model çağrılmıyor.</p>
+    <div id="result" class="result" hidden>
+      <div class="result-head">
+        <div>
+          <h1 id="res-title">CV'n hazır</h1>
+          <p id="res-sub" class="lead"></p>
+        </div>
+        <button id="res-new" class="secondary" type="button">Yeni başvuru</button>
+      </div>
+      <div id="res-downloads" class="downloads"></div>
+      <p id="res-note" class="hint" role="status"></p>
+      <div id="res-lessons"></div>
+      <div class="result-cols">
+        <section class="card" aria-labelledby="req-h">
+          <h2 id="req-h">İlan ne istiyor</h2>
+          <ul id="res-reqs" class="reqs"></ul>
+        </section>
+        <section class="card">
+          <div class="doc-tabs" role="tablist" aria-label="Belgeler" id="res-tabs"></div>
+          <label class="check" id="res-diff-wrap"><input type="checkbox" id="res-diff"> Değişiklikleri göster</label>
+          <article id="res-doc" class="paper"></article>
+        </section>
+      </div>
+      <section class="card">
+        <h2>Göndermeden önce kontrol et</h2>
+        <p class="hint">Yapay zekâ çıktıları hatalı olabilir; belgeleri kendin de oku.</p>
+        <ul id="res-findings" class="findings"></ul>
+      </section>
+    </div>
+    <details id="process" open>
+    <summary id="process-summary" hidden>Ajan konuşmasını ve adımları göster</summary>
     <div class="cols">
       <aside class="col steps-col" aria-label="Süreç adımları">
         <h2>Süreç</h2>
@@ -155,6 +220,7 @@
         </div>
       </aside>
     </div>
+    </details>
   </section>
   <section id="interview" class="interview" hidden>
     <div id="iv-banner" class="banner" role="alert" hidden></div>
@@ -186,6 +252,7 @@
   <div id="viewer-body"></div>
 </dialog>
 
+<script src="/static/result.js"></script>
 <script src="/static/app.js"></script>
 <script src="/static/interview.js"></script>
 </body>

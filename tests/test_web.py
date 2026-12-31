@@ -357,3 +357,21 @@ def test_resume_rejects_bad_names_and_damaged_state(client, tmp_path):
     r = client.post("/api/resume", json={"dir": "bozuk"})
     assert r.status_code == 400 and "bozuk" in r.json()["detail"]
     assert client.get("/api/paused").json() == []
+
+
+def test_result_summary_maps_each_requirement_to_the_cv(tmp_path):
+    from app.web import summary
+
+    from app import cli
+
+    cli.main(["--ilan", str(ROOT / "examples/ilan.md"), "--cv", str(ROOT / "examples/cv.md"), "--evet", "--hizli",
+              "--runs", str(tmp_path / "runs"), "--hafiza", str(tmp_path / "mem")])
+    (run,) = (tmp_path / "runs").iterdir()
+    data = summary.build(run)
+    reqs = {r["term"]: r for r in data["requirements"]}
+    assert reqs["Python"]["found"] and "Python" in reqs["Python"]["line"]
+    assert not reqs["Docker"]["found"] and reqs["Docker"]["line"] == ""
+    assert data["dir"] == run.name and data["score"] > 0 and data["company"]
+    severities = [f["severity"] for f in data["findings"]]
+    assert severities == sorted(severities, key=lambda s: s != "error")
+    assert any(f["doc"] == "Ön yazı" for f in data["findings"])

@@ -29,8 +29,8 @@ WINDOW = (1500, 1420)
 CROP_TOP = 0
 OUT_WIDTH = 1100
 # Event counts after which the conversation has something new to show (see events.jsonl of the mock run).
-STEPS = [3, 8, 9, 14, 17, 18, 23, 28, 33]
-HOLD_MS = [1400, 1400, 2200, 1800, 1400, 1400, 2000, 1600, 4000]
+STEPS = [3, 8, 9, 14, 17, 18, 23, 28, 33, 999]  # 999: everything, so the result screen
+HOLD_MS = [1400, 1400, 2200, 1800, 1400, 1400, 2000, 1600, 2000, 5000]
 
 
 def find_chrome() -> str:
