@@ -136,7 +136,7 @@ def _read_pdf(path: Path) -> str:
         reader = PdfReader(path)
         if reader.is_encrypted:
             raise InputError(f"{path.name} şifreli, şifresiz bir kopyasını verin")
-        pages = [page.extract_text() or "" for page in reader.pages]
+        pages = [_page_text(page) for page in reader.pages]
     except PdfReadError as e:
         raise InputError(f"{path.name} PDF olarak okunamadı: {e}") from e
     return "\n\n".join(pages)
@@ -173,3 +173,13 @@ def _read_docx(path: Path) -> str:
             if cells:
                 lines.append(" | ".join(dict.fromkeys(cells)))
     return "\n".join(lines)
+
+
+def _page_text(page) -> str:
+    from app.columns import two_columns
+
+    try:
+        columns = two_columns(page)
+    except Exception:  # an odd file must not lose the reading we already had
+        columns = None
+    return columns if columns is not None else page.extract_text() or ""
