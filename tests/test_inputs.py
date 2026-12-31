@@ -62,3 +62,11 @@ def test_bold_lines_are_not_turned_into_bullets():
     from app.inputs import normalize_bullets
 
     assert normalize_bullets("**Şirket:** Hayali\n* madde\n• başka") == "**Şirket:** Hayali\n- madde\n- başka"
+
+
+def test_bullet_sign_on_its_own_line_and_wrapped_bullet_become_one_line():
+    from app.inputs import join_wrapped_bullets, normalize_bullets
+
+    raw = "Projects\n•\nBuilt an app with a widget, 3D\ncard animations and UI tests.\n•\nBuilt an API.\nDoublo"
+    assert join_wrapped_bullets(normalize_bullets(raw)).splitlines() == [
+        "Projects", "- Built an app with a widget, 3D card animations and UI tests.", "- Built an API.", "Doublo"]

@@ -217,3 +217,10 @@ def test_state_from_an_earlier_version_still_loads(tmp_path):
     data = persist.read(run_dir)
     del data["state"]["doc_issues"]
     assert persist.restore(run_dir, data)[0].doc_issues == {}
+
+
+def test_interview_dates_and_question_numbers_are_not_new_figures():
+    from app.checks.documents import check_interview
+
+    notes = "Today is 2026-12-31. Use the example from question 7. 3. soru da benzer."
+    assert not [i for i in check_interview("Python developer", "Python", notes) if i.check == "numbers"]

@@ -149,12 +149,17 @@ def _unbacked_claims(original_cv: str, job_text: str, notes: str) -> list[Issue]
     return list({i.message: i for i in out}.values())
 
 
+# A calendar date and a pointer to another question are not figures a candidate would claim.
+_NOT_CLAIMS = re.compile(r"\b\d{4}-\d{2}-\d{2}\b|\b(?:question|soru)\s*#?\d+\b|\b\d+\.\s*soru", re.I)
+
+
 def check_interview(original_cv: str, job_text: str, notes: str, today: dt.date | None = None) -> list[Issue]:
     """Warnings only: interview notes talk about the posting's terms by design. Figures that
     neither the CV nor the posting contains are what a candidate must not repeat."""
     text = re.sub(r"(?m)^\s*(?:#+\s*|[-*]\s*)?\d+[.)]\s+", "", notes)  # question numbering
     text = re.sub(r"\b[A-Za-z]\s?\+\s?\d+", " ", text)  # "N+1" is a name
     text = _RANGE_START.sub("", text)
+    text = _NOT_CLAIMS.sub(" ", text)
     source = f"{original_cv}\n{job_text}"
     # Notes may count the years from the CV's date ranges, even when the CV's summary says less.
     found = dates.check(source, text, today, supported=dates.experience_span(original_cv, today))

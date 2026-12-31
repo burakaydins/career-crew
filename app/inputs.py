@@ -55,6 +55,8 @@ def read_document(path: Path) -> str:
     else:
         text = _read_docx(path)
     text = normalize_bullets(text)
+    if suffix == ".pdf":
+        text = join_wrapped_bullets(text)
     if suffix in (".pdf", ".txt"):
         text = promote_headings(text)
     text = text.strip()
@@ -84,12 +86,33 @@ def read_input(path: Path, provider, kind: str) -> str:
         return text + "\n"
 
 
+def join_wrapped_bullets(text: str) -> str:
+    """A PDF breaks a long bullet where the page does. A following line that starts in lower
+    case, after a line with no full stop, is the rest of the same bullet."""
+    lines: list[str] = []
+    for line in text.splitlines():
+        rest = line.strip()
+        if lines and lines[-1].startswith("- ") and rest[:1].islower() and not lines[-1].endswith((".", "!", "?")):
+            lines[-1] = f"{lines[-1]} {rest}"
+        else:
+            lines.append(line)
+    return "\n".join(lines)
+
+
 def normalize_bullets(text: str) -> str:
-    lines = []
+    lines, marker = [], False
     for line in text.splitlines():
         if _BULLET_LINE.match(line) and not line.lstrip().startswith("- "):
             line = "- " + _BULLET_LINE.sub("", line, count=1)
-        lines.append(line.rstrip())
+        line = line.rstrip()
+        # Some PDFs put the bullet sign on a line of its own, with its text on the next one.
+        if line.strip() == "-":
+            marker = True
+            continue
+        if marker and line:
+            line = line if line.lstrip().startswith("- ") else "- " + line.lstrip()
+            marker = False
+        lines.append(line)
     return re.sub(r"\n{3,}", "\n\n", "\n".join(lines))
 
 
