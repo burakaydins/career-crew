@@ -47,3 +47,30 @@ def test_sql_work_named_with_the_database_counts():
     assert leakage.check(CV, "SQL sorgu optimizasyonu yaptım.", job) == []
     apart = "Beceriler: PostgreSQL\n- MongoDB üzerinde sorgu optimizasyonu yaptım."
     assert ats.score(apart, job)[0] == 0.0 and leakage.check(apart, "SQL sorgu optimizasyonu", job)
+
+
+def test_sentences_copied_from_the_posting_are_not_scored():
+    job = {"required_skills": ["Python", "Ability to quickly learn and unlearn new things every day"]}
+    pct, matched, missing = ats.score("Python developer", job)
+    assert (pct, matched, missing) == (100.0, ["Python"], [])
+
+
+def test_fit_lists_categories_and_leaves_out_what_the_posting_does_not_ask():
+    job = {"title": "Android Intern", "required_skills": ["Python", "Docker"], "soft_skills": ["communication"],
+           "education": ["Software Engineering", "Mathematics"]}
+    rows = {r["label"]: r for r in ats.fit("Python developer\nSoftware Engineering student", job)}
+    assert list(rows) == ["Teknik beceriler", "Unvan", "Eğitim koşulu", "Kişisel beceriler"]
+    assert (rows["Teknik beceriler"]["value"], rows["Teknik beceriler"]["note"]) == ("1/2", "CV'de yok: Docker")
+    assert rows["Eğitim koşulu"]["ok"] is True
+    assert {r["label"]: r for r in ats.fit("Law student", job)}["Eğitim koşulu"]["ok"] is None
+
+
+def test_health_reads_the_cv_itself():
+    rows = {r["label"]: r for r in ats.health("a@b.com\n+90 544 111 22 33\n## EDUCATION\n## PROJECTS\n- 98 tests\n## SKILLS\nx")}
+    assert [rows[k]["ok"] for k in ("E-posta", "Telefon", "Bölüm başlıkları", "Sayıyla anlatılan madde")] == [True] * 4
+    assert rows["Uzunluk"]["ok"] is None
+
+
+def test_a_soft_skill_the_original_lacks_is_still_leakage():
+    issues = leakage.check("Python developer", "Python developer with leadership", {"soft_skills": ["leadership"]})
+    assert [i.severity for i in issues] == ["error"]

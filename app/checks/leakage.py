@@ -20,7 +20,7 @@ IMPLIED_BY = {
 
 def job_terms(job: dict) -> list[str]:
     seen, terms = set(), []
-    for key in ("required_skills", "preferred_skills", "keywords"):
+    for key in ("required_skills", "preferred_skills", "keywords", "soft_skills"):
         for term in job.get(key) or []:
             if term and term.lower() not in seen:
                 seen.add(term.lower())

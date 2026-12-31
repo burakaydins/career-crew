@@ -112,9 +112,20 @@ async function showResult() {
 
   $("#res-title").textContent = data.converged ? "CV'n hazır" : "CV hazır, ama göndermeden önce bakman gerekenler var";
   const bits = [[data.title, data.company].filter(Boolean).join(", "), `İşveren puanı ${data.score}/100`];
-  if (data.ats_after !== null) bits.push(`ATS %${data.ats_before} → %${data.ats_after}`);
   $("#res-sub").textContent = bits.filter(Boolean).join(" · ");
   renderDownloads(files, data.dir);
+
+  for (const [box, rows] of [[$("#res-fit"), data.fit], [$("#res-health"), data.health]]) {
+    box.replaceChildren();
+    for (const r of rows) {
+      const li = el("li", r.ok === true ? "found" : r.ok === false ? "missing" : "check-it");
+      const head = el("div", "req-head");
+      head.append(el("span", "mark", r.ok === true ? "✓" : r.ok === false ? "–" : "?"), el("strong", "", r.label), el("span", "value", r.value));
+      li.append(head);
+      if (r.note) li.append(el("p", "hint", r.note));
+      box.append(li);
+    }
+  }
 
   const reqs = $("#res-reqs");
   reqs.replaceChildren();

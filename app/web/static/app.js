@@ -204,6 +204,7 @@ function renderGate(job, auto, pool) {
     ["Pozisyon", job.title], ["Şirket", job.company], ["Seviye", job.level],
     ["Zorunlu", (job.required_skills || []).join(", ")], ["Tercih", (job.preferred_skills || []).join(", ")],
     ["Anahtar kelimeler", (job.keywords || []).join(", ")],
+    ["Kişisel beceriler", (job.soft_skills || []).join(", ")], ["Eğitim", (job.education || []).join(", ")],
   ];
   for (const [k, v] of rows) { dl.append(el("dt", "", k), el("dd", "", v || "–")); }
   g.append(dl);

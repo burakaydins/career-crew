@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from app.checks import ats
 from app.checks.leakage import SKILLS_HEADING, skills_items
 from app.checks.stem import has_term
 from app.checks.text import normalize
@@ -71,6 +72,13 @@ def build(s: RunState) -> str:
         if checks.issues:
             lines += ["## Açık Sorunlar", ""]
             lines += [f"- **{i.check}** ({i.severity}): {i.message}" for i in checks.issues]
+            lines.append("")
+
+    for heading, rows in (("İlan Uyumu", ats.fit(s.cv, job)), ("CV Sağlığı", ats.health(s.cv))):
+        if rows:
+            lines += [f"## {heading}", "", "| Başlık | Durum | Not |", "|---|---|---|"]
+            mark = {True: "✓", False: "–", None: "?"}
+            lines += [f"| {r['label']} | {mark[r['ok']]} {r['value']} | {r['note'].replace('|', '/')} |" for r in rows]
             lines.append("")
 
     if s.missing:

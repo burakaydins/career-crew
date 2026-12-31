@@ -119,6 +119,8 @@ Komut `http://127.0.0.1:8765` adresinde bir sayfa açıyor ve tarayıcıyı da a
 
 Süreç çalışırken solda adımlar, ortada ajanların canlı konuşması, sağda skorlar ve CV karşılaştırması görünüyor. İlan okuma onayı konuşmanın içinde bir düğme olarak çıkıyor: onaylayabilir ya da ne düzeltileceğini yazabilirsiniz.
 
+Sonuç ekranının başındaki "ATS raporu" iki liste veriyor. "İlan uyumu" teknik becerileri, unvanı, eğitim koşulunu, kişisel becerileri ve diğer kelimeleri ayrı ayrı gösteriyor. "CV sağlığı" e-posta, telefon, bölüm başlıkları, sayıyla anlatılan maddeler ve uzunluğa bakıyor. İkisi de koddan geliyor. Ticari ATS tarayıcıları puanlarını nasıl hesapladıklarını tam açıklamıyor; bu liste onların birebir kopyası değil. Aynı tablolar rapora da yazılıyor.
+
 Süreç bitince sonuç ekranı açılıyor ([web.png](web.png)). Solda ilanın istediği her beceri, CV'de varsa geçtiği cümleyle, yoksa "eklenmedi" notuyla listeleniyor. Sağda CV, ön yazı, mülakat notu ve rapor sayfa görünümünde duruyor; "Değişiklikleri göster" CV'de eklenen ve değişen satırları boyuyor. Altta göndermeden önce bakmanız gereken kod uyarıları var. Liste koddan geliyor, ek model çağrısı yok. Ajan konuşması bir tıkla yeniden açılıyor. Açık ve koyu tema var, telefon genişliğinde sütunlar alt alta diziliyor.
 
 Dosya türü ve 10 MB sınırı hem tarayıcıda hem sunucuda denetleniyor. Sayfa adresindeki `#run=...` kısmı sayesinde sekmeyi yenileseniz de süreç baştan oynatılıyor. "Geçmiş" sekmesinde her kayıt için "yeniden oynat", "mülakat yap" ve "listeye ekle" düğmeleri var.

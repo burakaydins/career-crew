@@ -195,3 +195,9 @@ label.inline { display: inline-flex; gap: .5rem; align-items: center; font-size:
   .result-cols { grid-template-columns: 1fr; }
   .paper { padding: 1rem; }
 }
+
+.ats { margin-bottom: 1rem; }
+.ats h3 { font-size: .9rem; margin: .5rem 0; }
+.ats-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 0 2rem; }
+.ats .value { margin-left: auto; color: var(--muted); font-size: .85rem; }
+.reqs .check-it .mark { color: var(--muted); }

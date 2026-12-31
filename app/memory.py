@@ -74,7 +74,7 @@ def run_terms(job: dict, cv_text: str) -> list[str]:
     """Facts of this run a lesson must not repeat: the posting's skills and company,
     the CV's skills line items and its role/company headings."""
     terms: list[str] = []
-    for key in ("required_skills", "preferred_skills", "keywords"):
+    for key in ("required_skills", "preferred_skills", "keywords", "soft_skills"):
         terms += [str(t) for t in job.get(key, []) or []]
     for key in ("company", "title"):
         if job.get(key):

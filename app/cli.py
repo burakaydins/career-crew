@@ -177,6 +177,8 @@ def show_job(job: dict) -> None:
     t.add_row("[bold]Zorunlu[/]", ", ".join(job.get("required_skills", [])))
     t.add_row("[bold]Tercih[/]", ", ".join(job.get("preferred_skills", [])))
     t.add_row("[bold]Anahtar kelimeler[/]", ", ".join(job.get("keywords", [])))
+    t.add_row("[bold]Kişisel beceriler[/]", ", ".join(job.get("soft_skills", [])))
+    t.add_row("[bold]Eğitim[/]", ", ".join(job.get("education", [])))
     console.print(t)
 
 

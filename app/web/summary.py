@@ -38,4 +38,5 @@ def build(run_dir: Path) -> dict:
         "ats_before": state.checks.ats_before if state.checks else None,
         "ats_after": state.checks.ats_after if state.checks else None,
         "requirements": requirements, "findings": findings,
+        "fit": ats.fit(cv, state.job), "health": ats.health(cv),
     }

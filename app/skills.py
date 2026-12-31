@@ -113,7 +113,7 @@ def apply_analyze_job(s: RunState, r: AgentResult) -> None:
     job = r.data
     if not job.get("title") or not isinstance(job.get("required_skills"), list):
         raise ProviderError("İlan Analisti geçerli bir job.json üretmedi")
-    for key in ("required_skills", "preferred_skills", "keywords"):
+    for key in ("required_skills", "preferred_skills", "keywords", "soft_skills", "education"):
         job[key] = _str_list(job.get(key))
     s.job = job
     (s.work / "job.json").write_text(_json(job) + "\n", encoding="utf-8")
