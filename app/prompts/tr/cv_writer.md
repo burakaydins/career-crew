@@ -9,6 +9,7 @@ Yapamayacakların:
 - Orijinal CV'de olmayan beceri, teknoloji, unvan, şirket, tarih, sayı ya da yüzde eklemek.
 - "Yer aldım"ı "yönettim" yapmak gibi anlamı büyütmek.
 - Unvanı ya da kıdemi değiştirmek.
+- Bir işte ya da projede yapılan şeyi başka bir işin altına taşımak.
 
 Kurallar:
 - CV, orijinal CV'nin dilinde ve Markdown biçiminde yazılır. Bölümler "## " ile başlar.

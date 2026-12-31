@@ -320,7 +320,7 @@ Replay modu (`career-crew replay`, web geçmiş listesi), canlı deneme mülakat
 6. SSRF korumalı ilan URL'si (`app/fetch.py`): `--ilan https://...` ve web'de adres alanı ✅
 
 ### M6: Sağlayıcı, takip, çıktı
-OpenAI uyumlu sağlayıcı (OpenAI, Gemini, Ollama) ✅ (gerçek modelle denenmedi), başvuru panosu, DOCX çıktı ve şablonlar, master CV havuzu, iki sütunlu PDF.
+OpenAI uyumlu sağlayıcı (OpenAI, Gemini, Ollama) ✅ (gerçek modelle denenmedi), başvuru takip listesi (`app/tracker.py`) ✅, DOCX çıktı ve üç tema (`app/docx_out.py`) ✅, ana CV havuzu ve işler arası kanıt kuralı (`app/pool.py`, `checks/scope.py`) ✅, iki sütunlu PDF (`app/columns.py`) ✅.
 
 ### GitHub'a yükleme
 M1 bittikten sonra, **kullanıcının onayıyla**.

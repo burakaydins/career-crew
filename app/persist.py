@@ -40,7 +40,7 @@ def dump(s: RunState, completed: list[str], status: str, provider: str, note: st
             "job_text": s.job_text, "cv_text": s.cv_text, "iteration": s.iteration, "job": s.job, "cv": s.cv,
             "claims": s.claims, "checks": _checks_to(s.checks), "verdict": s.verdict, "score": s.score,
             "missing": s.missing, "rounds": rounds, "best": best, "converged": s.converged, "plateau": s.plateau,
-            "feedback": s.feedback, "usage": s.usage, "lang": s.lang,
+            "feedback": s.feedback, "usage": s.usage, "lang": s.lang, "master": s.master,
             "lesson_candidates": s.lesson_candidates, "lesson_rejected": s.lesson_rejected, "doc_issues": s.doc_issues,
         },
     }
@@ -79,6 +79,7 @@ def restore(run_dir: Path, data: dict) -> tuple[RunState, list[str]]:
         s.converged, s.plateau, s.feedback, s.usage = d["converged"], d["plateau"], d["feedback"], d["usage"]
         s.lesson_candidates, s.lesson_rejected = d["lesson_candidates"], d["lesson_rejected"]
         s.doc_issues = d.get("doc_issues", {})  # absent in runs saved by earlier versions
+        s.master = d.get("master", False)
         completed = [str(x) for x in data["completed"]]
     except (KeyError, TypeError, IndexError, ValueError) as e:
         raise StateError(f"Durum dosyası bozuk ({run_dir / 'work' / FILE}): {type(e).__name__} {e}") from e

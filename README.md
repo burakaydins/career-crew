@@ -30,7 +30,9 @@ Kendi iş başvurularım için yazdım. İlanı ve CV'yi veriyorsunuz, altı aja
 - [Deneme mülakatı](#deneme-mülakatı)
 - [Hafıza](#hafıza)
 - [Duraklatma ve devam etme](#duraklatma-ve-devam-etme)
-- [PDF çıktı](#pdf-çıktı)
+- [PDF ve Word çıktısı](#pdf-ve-word-çıktısı)
+- [Ana CV havuzu](#ana-cv-havuzu)
+- [Başvuru takip listesi](#başvuru-takip-listesi)
 - [Örnek çalıştırma](#örnek-çalıştırma)
 - [Nasıl çalışır?](#nasıl-çalışır)
 - [Mimari](#mimari)
@@ -49,7 +51,7 @@ Promptta "uydurma yapma" demek bunu engellemiyor. career-crew'da her CV maddesi 
 
 | | Yaygın yaklaşım | career-crew |
 |---|---|---|
-| Uydurmaya karşı | Prompta "uydurma yapma" yazılır, modele güvenilir | Her madde orijinal CV'den bir alıntıya bağlanır. Alıntıyı ve 8 ayrı kuralı kod kontrol eder |
+| Uydurmaya karşı | Prompta "uydurma yapma" yazılır, modele güvenilir | Her madde orijinal CV'den bir alıntıya bağlanır. Alıntıyı ve diğer kuralları kod kontrol eder |
 | Son karar | Ajanlar birbirini onaylar | Kod hata bulduysa Doğrulayıcı onay veremez. Verirse kod kararı "ret" olarak değiştirir |
 | Eksik beceriler | Eksik anahtar kelimeyi CV'ye eklemek önerilir | Eksik kelime eklenmez. Raporda gerçek eksik olarak yazılır, mülakat hazırlığında nasıl dürüstçe cevaplanacağı anlatılır |
 | ATS skoru | Tek bir sayı | Önceki ve sonraki skor, eksik kelimeler ve neden eklenmedikleri |
@@ -86,7 +88,7 @@ Kendi dosyalarınızla:
 career-crew --ilan ilan.pdf --cv cv.docx --mod api
 ```
 
-CV ve ilan `.md`, `.txt`, `.pdf` ya da `.docx` olabilir. İlanın ekran görüntüsü (`.png`, `.jpg`) ve taranmış PDF de verilebilir, [aşağıda](#görsel-ve-taranmış-pdf-girdisi) anlattım. PDF, DOCX ve görsellerden çıkarılan metin, ajanların ve kontrollerin tam olarak neyi gördüğü bilinsin diye çalıştırma klasöründe `inputs/cv_metin.md` olarak saklanıyor.
+CV ve ilan `.md`, `.txt`, `.pdf` ya da `.docx` olabilir. İki sütunlu PDF'lerde sütunlar belli oluyorsa önce sol, sonra sağ sütunu okuyorum; emin olamazsam dosyadaki sırayla okuyorum. İlanın ekran görüntüsü (`.png`, `.jpg`) ve taranmış PDF de verilebilir, [aşağıda](#görsel-ve-taranmış-pdf-girdisi) anlattım. PDF, DOCX ve görsellerden çıkarılan metin, ajanların ve kontrollerin tam olarak neyi gördüğü bilinsin diye çalıştırma klasöründe `inputs/cv_metin.md` olarak saklanıyor.
 
 Tarayıcıda kullanmak isterseniz:
 
@@ -107,6 +109,9 @@ Bitmiş bir çalıştırmayı yeniden oynatmak ya da CV'nize göre deneme mülak
 | `--runs` | Çalıştırma klasörlerinin yeri (varsayılan `runs/`) |
 | `--evet` | İlan okuma onayını sorma (ders onayını atlamaz) |
 | `--pdf` | CV ve ön yazıyı PDF olarak da üret |
+| `--docx` | CV ve ön yazıyı Word dosyası olarak da üret |
+| `--tema` | PDF ve Word görünümü: `klasik` (varsayılan), `sade`, `modern` |
+| `--master` | CV bir havuz, ilana uyan maddeler yazardan önce seçilir |
 | `--devam` | Duraklayan ya da yarıda kalan çalıştırmayı sürdür, değeri çalıştırma klasörü |
 | `--hafiza` | Derslerin tutulduğu klasör (varsayılan `memory/`) |
 | `--hizli` | `mock` modunda bekleme yapma |
@@ -214,7 +219,7 @@ Web arayüzünde limit dolunca sayfada "Devam et" düğmeli bir uyarı çıkıyo
 
 Bunu `mock` ile ve sahte limit hatalarıyla test ettim. Gerçek bir abonelik limitinin dolmasını ben denemedim, `claude` çıktısındaki mesajı sahte örneklerle tanıyorum. Mesaj biçimi değişirse limit, sıradan hata gibi görünür ve yine de aynı `--devam` komutuyla sürdürülebilir.
 
-## PDF çıktı
+## PDF ve Word çıktısı
 
 ```bash
 career-crew --ilan ilan.pdf --cv cv.docx --mod api --pdf
@@ -223,6 +228,28 @@ career-crew --ilan ilan.pdf --cv cv.docx --mod api --pdf
 `--pdf` ile `output/` klasörüne `cv.pdf` ve `cover_letter.pdf` da yazılıyor (web arayüzünde "PDF olarak da üret" kutusu aynı işi yapıyor ve dosyalar indirme listesinde görünüyor). Markdown'ın küçük bir alt kümesi destekleniyor: başlıklar, madde işaretleri, kalın, eğik ve paragraflar. CV tek sütun, 1-2 sayfaya sığması için gerekirse yazı küçültülüyor. Ön yazı bir sayfaya sığdırılmaya çalışılıyor.
 
 PDF'i [fpdf2](https://github.com/py-pdf/fpdf2) üretiyor ve DejaVu Sans yazı tipini gömüyor (`app/assets/fonts/`, lisansı yanında), böylece ı, İ, ş, Ş, ğ, Ğ, ü, ö, ç doğru görünüyor ve metin katmanından geri okunabiliyor. Testler `pypdf` ile bunu denetliyor. Yazı tipinde karşılığı olmayan karakterler (bazı emojiler) kutu yerine atılıyor. PDF üretilemezse süreç başarısız olmuyor, uyarı verip `.md` dosyalarını bırakıyor.
+
+Word dosyası için `--docx` kullanın (web arayüzünde "Word (DOCX) olarak da üret" kutusu). Word'ün kendi başlık ve liste stilleriyle, tek sütun, tablo ve metin kutusu olmadan yazıyorum; başvuru sistemleri sırayla okuyabilsin ve siz de üzerinde değişiklik yapabilesiniz. `--tema` ile üç görünümden birini seçebilirsiniz. İki çıktı da kontrol edilmiş `cv.md` dosyasından üretiliyor, ek model çağrısı yok.
+
+## Ana CV havuzu
+
+Yaptığınız her şeyi tek bir uzun CV'de toplayıp `--master` ile verebilirsiniz (web'de "CV'm bir havuz" kutusu):
+
+```bash
+career-crew --ilan ilan.pdf --cv havuz.md --master --mod claude-code
+```
+
+İlan okunduktan sonra kod, her iş ya da proje altından ilana en çok uyan en fazla 5 maddeyi seçiyor; projelerden en fazla 3 tanesi kalıyor. İş deneyimleri hiç atılmıyor, yoksa tarihlerde boşluk oluşur. Neyin dışarıda kaldığını ilan onayında görüyorsunuz, yazara giden metin de `work/pool_selection.md` dosyasında. Kontroller havuzun tamamını orijinal CV sayıyor. Seçim ilandaki kelimelerin geçmesine bakıyor, anlamı yakın ama farklı yazılmış bir maddeyi kaçırabilir. Her iş ya da projenin `###` ile başlayan bir başlığı olmalı.
+
+## Başvuru takip listesi
+
+```bash
+career-crew basvuru ekle --klasor runs/2026-12-31_1200_ilan --durum gonderildi
+career-crew basvuru listele
+career-crew basvuru durum 1 gorusme
+```
+
+Durumlar `taslak`, `gonderildi`, `gorusme`, `teklif` ve `ret`. `--klasor` yerine `--sirket` ve `--pozisyon` ile elle de ekleyebilirsiniz; `not` ve `sil` komutları da var. Web arayüzünde aynı liste "Başvurularım" bölümünde. Liste `memory/applications.db` dosyasında, bu bilgisayarda duruyor. Hiçbir ajana verilmiyor ve program kendiliğinden bir yere başvurmuyor.
 
 ## Örnek çalıştırma
 
@@ -299,6 +326,7 @@ Kontrol üç aşamada yapılıyor. Önce CV Yazarı her maddeyi orijinal CV'den 
 
 | Kontrol | Düzey | Ne yakalar |
 |---|---|---|
+| `scope` | hata | Bir işte yapılan şeyin başka bir işin altına yazılması (`###` başlıklı CV'lerde) |
 | `coverage` | hata | Kanıta bağlanmamış ve kendini kanıtlamayan CV maddesi |
 | `evidence` | hata | Orijinal CV'de olmayan ya da 3 kelimeden kısa kanıt alıntısı |
 | `leakage` | hata | İlanda olup orijinal CV'de olmayan beceri |
@@ -370,6 +398,10 @@ Görev durumlarını A2A'dan aldım: `submitted → working → completed / reje
 | `app/interview.py` | Deneme mülakatı: soru ayrıştırma, oturum, geri bildirim dosyası |
 | `app/web/` | FastAPI sunucusu (`server.py`) ve tek sayfalık arayüz (`static/`) |
 | `app/fetch.py` | İlanı adresten indirir (yalnızca herkese açık adresler) ve sayfadan metni çıkarır |
+| `app/columns.py` | İki sütunlu PDF sayfasını sütun sütun okur |
+| `app/pool.py` | Ana CV havuzundan ilana göre madde seçimi |
+| `app/docx_out.py`, `app/markdown.py` | Word çıktısı; PDF ile ortak Markdown ayrıştırma ve temalar |
+| `app/tracker.py` | Başvuru takip listesi (`sqlite3`) |
 | `app/inputs.py` | `.md`, `.txt`, `.pdf`, `.docx` okuyucuları, boyut ve uzantı denetimi, görsel girdinin yönlendirilmesi |
 | `app/orchestrator.py` | Kariyer akışını kurar, çalıştırma klasörünü açar, en iyi turu seçer |
 | `app/workflow.py` | Akış yapı taşları: `Sequential`, `Parallel`, `Loop`, `CodeStep`, `UserGate` |
@@ -378,7 +410,7 @@ Görev durumlarını A2A'dan aldım: `submitted → working → completed / reje
 | `app/events.py` | Event Bus ve `events.jsonl` kaydı |
 | `app/registry.py` | Agent Card'ları ve seçilen dildeki promptları yükler |
 | `app/providers/` | `mock`, `claude_code`, `api`, `openai_compat` ve ortak JSON zarfı ayrıştırıcısı |
-| `app/checks/` | `coverage`, `evidence`, `leakage`, `dates`, `numbers`, `titles`, `structure`, `ats`, ön yazı için `documents` |
+| `app/checks/` | `coverage`, `evidence`, `leakage`, `dates`, `numbers`, `titles`, `structure`, `scope`, `ats`, ön yazı için `documents` |
 | `app/report.py` | `report.md`: skorlar, turlar, açık sorunlar, değişiklikler |
 | `app/memory.py` | Dersler: eleme kuralları, `memory/lessons.json`, prompt bölümü |
 | `app/persist.py` | `work/state.json`: durumu kaydetme ve geri yükleme |
@@ -439,7 +471,7 @@ Bu üç modu gerçek bir modelle henüz denemedim, sahte bir sunucuyla test edil
 
 ## Gizlilik
 
-`runs/`, `memory/` ve `.env` `.gitignore`'da. Hafızadaki dersler yalnızca `memory/lessons.json` dosyasında, yani bu bilgisayarda duruyor. Seçtiğiniz model sağlayıcısına yalnızca onayladığınız dersler, ilgili ajanın prompt'unun parçası olarak gidiyor. Repodaki örnek CV ve ilan sahte. Veriler seçilen model sağlayıcısı dışında bir yere gönderilmiyor, analitik ya da izleme yok. Web arayüzü yalnızca bu bilgisayardan erişilebiliyor. Yüklenen dosyalar geçici klasörde tutulup işlem bitince siliniyor, kopyaları `runs/` altında kalıyor.
+`runs/`, `memory/` ve `.env` `.gitignore`'da. Başvuru listesi de `memory/` içinde. Hafızadaki dersler yalnızca `memory/lessons.json` dosyasında, yani bu bilgisayarda duruyor. Seçtiğiniz model sağlayıcısına yalnızca onayladığınız dersler, ilgili ajanın prompt'unun parçası olarak gidiyor. Repodaki örnek CV ve ilan sahte. Veriler seçilen model sağlayıcısı dışında bir yere gönderilmiyor, analitik ya da izleme yok. Web arayüzü yalnızca bu bilgisayardan erişilebiliyor. Yüklenen dosyalar geçici klasörde tutulup işlem bitince siliniyor, kopyaları `runs/` altında kalıyor.
 
 ## Geliştirme
 
@@ -476,6 +508,8 @@ Tasarım notları [KARIYER-EKIBI.md](KARIYER-EKIBI.md) dosyasında.
 - [x] M2: localhost web arayüzü, ilan görüntüsü ve taranmış PDF girdisi, İngilizce promptlar
 - [x] M3: hafıza, duraklatıp devam etme, PDF çıktı
 - [x] M4: replay modu, deneme mülakatı, web arayüzü görseli, yayın öncesi kontroller
+- [x] M5: Türkçe ek eşleştirme, ön yazı ve mülakat notu kontrolü, yazım izi uyarıları, ağırlıklı ATS, ilanı adresten okuma
+- [x] M6: OpenAI, Gemini ve Ollama, başvuru takip listesi, Word çıktısı ve temalar, ana CV havuzu, iki sütunlu PDF
 
 ## Esinlenmeler
 

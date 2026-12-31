@@ -95,6 +95,9 @@ $("#form").addEventListener("submit", async (e) => {
   fd.append("lang", $("#lang").value);
   fd.append("auto_yes", $("#auto-yes").checked ? "1" : "0");
   fd.append("pdf", $("#pdf").checked ? "1" : "0");
+  fd.append("docx", $("#docx").checked ? "1" : "0");
+  fd.append("theme", $("#theme").value);
+  fd.append("master", $("#master").checked ? "1" : "0");
   const btn = $("#go");
   btn.disabled = true;
   try {
@@ -177,7 +180,7 @@ function clearWorking(agent) {
 // ---- job gate --------------------------------------------------------------
 let openGate = null;  // close() of the gate card that still waits for an answer
 
-function renderGate(job, auto) {
+function renderGate(job, auto, pool) {
   // A new review means the previous one was answered with a correction.
   if (openGate) openGate("Düzeltme gönderildi, ilan yeniden okunuyor.");
   const g = el("div", "gate");
@@ -190,6 +193,7 @@ function renderGate(job, auto) {
   ];
   for (const [k, v] of rows) { dl.append(el("dt", "", k), el("dd", "", v || "–")); }
   g.append(dl);
+  if (pool) g.append(el("p", "hint", pool));
   if (!auto) {
     const actions = el("div", "actions");
     const ok = el("button", "primary", "Doğru, devam et");
@@ -286,8 +290,10 @@ async function loadFiles() {
   for (const f of files) {
     const li = el("li");
     const isPdf = f.name.endsWith(".pdf");
-    const view = isPdf ? el("a", "", f.name) : el("button", "", f.name);
-    if (isPdf) { view.href = `/api/runs/${runId}/files/${f.folder}/${f.name}`; view.target = "_blank"; view.rel = "noopener"; }
+    const isDocx = f.name.endsWith(".docx"); // Word files cannot be shown here, only downloaded
+    const view = isPdf || isDocx ? el("a", "", f.name) : el("button", "", f.name);
+    if (isDocx) { view.href = `/api/runs/${runId}/files/${f.folder}/${f.name}?download=1`; }
+    else if (isPdf) { view.href = `/api/runs/${runId}/files/${f.folder}/${f.name}`; view.target = "_blank"; view.rel = "noopener"; }
     else {
       view.type = "button";
       view.addEventListener("click", async () => {
@@ -410,6 +416,63 @@ async function loadPaused() {
   }
 }
 
+// ---- application list ------------------------------------------------------
+const STATUS_LABELS = { taslak: "Taslak", gonderildi: "Gönderildi", gorusme: "Görüşme", teklif: "Teklif", ret: "Ret" };
+
+async function boardCall(url, method, body) {
+  const res = await fetch(url, { method, headers: { "Content-Type": "application/json" }, body: body && JSON.stringify(body) });
+  const note = $("#board-error");
+  note.hidden = res.ok;
+  if (!res.ok) note.textContent = (await res.json().catch(() => ({}))).detail || "İşlem yapılamadı";
+  await loadBoard();
+  return res.ok;
+}
+
+const addToBoard = (entry) => boardCall("/api/applications", "POST", entry);
+
+async function loadBoard() {
+  const res = await fetch("/api/applications");
+  if (!res.ok) return;
+  $("#board-box").hidden = false;
+  const ul = $("#board-list");
+  ul.replaceChildren();
+  for (const a of await res.json()) {
+    const li = el("li");
+    const name = [a.company, a.position].filter(Boolean).join(", ");
+    li.append(el("span", "", `${name} (${a.date})${a.note ? " · " + a.note : ""}`));
+    if (/^https?:\/\//i.test(a.url)) {
+      const link = el("a", "", "ilan");
+      link.href = a.url;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      li.append(link);
+    }
+    const status = el("select");
+    status.setAttribute("aria-label", `${name} durumu`);
+    for (const [value, label] of Object.entries(STATUS_LABELS)) status.append(new Option(label, value, false, value === a.status));
+    status.addEventListener("change", () => boardCall(`/api/applications/${a.id}`, "PATCH", { status: status.value }));
+    const note = el("button", "", "not");
+    note.type = "button";
+    note.addEventListener("click", () => {
+      const text = prompt("Not", a.note);
+      if (text !== null) boardCall(`/api/applications/${a.id}`, "PATCH", { note: text });
+    });
+    const remove = el("button", "", "sil");
+    remove.type = "button";
+    remove.addEventListener("click", () => {
+      if (confirm(`${name} listeden silinsin mi?`)) boardCall(`/api/applications/${a.id}`, "DELETE");
+    });
+    li.append(status, note, remove);
+    ul.append(li);
+  }
+}
+
+$("#board-add").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const added = await addToBoard({ company: $("#board-company").value, position: $("#board-position").value });
+  if (added) e.target.reset();
+});
+
 async function loadHistory() {
   const res = await fetch("/api/history");
   if (!res.ok) return;
@@ -430,6 +493,10 @@ async function loadHistory() {
       m.addEventListener("click", () => startInterview(h.dir, m));
       li.append(m);
     }
+    const t = el("button", "", "listeye ekle");
+    t.type = "button";
+    t.addEventListener("click", () => addToBoard({ dir: h.dir }));
+    li.append(t);
     ul.append(li);
   }
 }
@@ -452,7 +519,7 @@ async function replayRun(dir, button, opts) {
 async function resumeRun(dir, button) {
   if (button) button.disabled = true;
   try {
-    const res = await fetch("/api/resume", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ dir, pdf: $("#pdf").checked }) });
+    const res = await fetch("/api/resume", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ dir, pdf: $("#pdf").checked, docx: $("#docx").checked, theme: $("#theme").value }) });
     const body = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(body.detail || `Sunucu hatası (${res.status})`);
     startRun(body.id);
@@ -575,7 +642,7 @@ function handle(ev) {
       break;
     }
     case "input_required": setStep("gate", "waiting"); break;
-    case "job_review": renderGate(d.job || {}, d.auto); break;
+    case "job_review": renderGate(d.job || {}, d.auto, d.pool); break;
     case "gate_passed": setStep("gate", "done"); if (openGate) openGate("Onaylandı."); break;
     case "report": setStep("report", "done"); break;
     case "run_failed": {
@@ -656,5 +723,6 @@ $("#new-run").addEventListener("click", () => { history.replaceState(null, "", l
   }
   loadPaused();
   loadHistory();
+  loadBoard();
   loadLessonList();
 })();

@@ -12,6 +12,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable
 
+from app import pool
 from app.checks import CheckReport
 from app.providers.base import AgentResult, ProviderError
 
@@ -36,6 +37,7 @@ class RunState:
     feedback: dict[str, str] = field(default_factory=dict)
     usage: list[dict] = field(default_factory=list)
     lang: str = "tr"
+    master: bool = False  # the CV is a pool; code picks from it before the writer sees it
     lesson_candidates: list[dict] = field(default_factory=list)
     lesson_rejected: list[dict] = field(default_factory=list)
     saved_lessons: list[str] = field(default_factory=list)  # not persisted
@@ -128,9 +130,13 @@ def feedback_for_writer(s: RunState) -> list[str]:
 
 
 def prompt_tailor_cv(s: RunState) -> str:
+    cv = s.cv_text
+    if s.master:  # the checks still compare against the whole pool
+        cv = pool.select(s.cv_text, s.job).text
+        (s.work / "pool_selection.md").write_text(cv, encoding="utf-8")
     parts = [
         _t(s, "Görev: tailor_cv. Orijinal CV'yi ilana göre uyarla.", "Task: tailor_cv. Tailor the original CV to the posting."),
-        _block(s, "orijinal_cv", s.cv_text),
+        _block(s, "orijinal_cv", cv),
         _block(s, "ilan_ozeti", _json(s.job)),
     ]
     if s.iteration > 1 and s.cv:

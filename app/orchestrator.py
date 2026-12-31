@@ -19,6 +19,7 @@ from app.events import EventBus, JsonlSink
 from app.memory import LessonStore, MemoryError_, screen
 from app.providers.base import AgentRequest, Provider, ProviderError, RateLimited
 from app.registry import Registry
+from app.markdown import DEFAULT_THEME
 from app.skills import SKILLS, RunState
 from app.tasks import DataPart, Message, Task, TaskState, TextPart
 from app.workflow import CodeStep, Loop, Parallel, Sequential, Step, UserGate
@@ -179,14 +180,26 @@ def make_pdfs(ctx: "Orchestrator") -> None:
     from app import pdf
 
     try:
-        made = pdf.render_outputs(ctx.state.output)
+        made = pdf.render_outputs(ctx.state.output, ctx.theme)
     except Exception as e:
         ctx.bus.publish("warning", "code", text=f"PDF üretilemedi: {e}")
         return
     ctx.bus.publish("pdf", "code", files=made)
 
 
-def career_flow(with_pdf: bool = False) -> Sequential:
+def make_docx(ctx: "Orchestrator") -> None:
+    """Like the PDF: extra, so a failure does not fail the run."""
+    from app import docx_out
+
+    try:
+        made = docx_out.render_outputs(ctx.state.output, ctx.theme)
+    except Exception as e:
+        ctx.bus.publish("warning", "code", text=f"DOCX üretilemedi: {e}")
+        return
+    ctx.bus.publish("docx", "code", files=made)
+
+
+def career_flow(with_pdf: bool = False, with_docx: bool = False) -> Sequential:
     return Sequential(
         Step("job_analyst", "analyze_job"),
         UserGate("confirm_job", retry=Step("job_analyst", "analyze_job")),
@@ -206,6 +219,7 @@ def career_flow(with_pdf: bool = False) -> Sequential:
         CodeStep("review_interview", review_interview),
         CodeStep("report", write_report),
         *([CodeStep("pdf", make_pdfs)] if with_pdf else []),
+        *([CodeStep("docx", make_docx)] if with_docx else []),
     )
 
 
@@ -224,6 +238,9 @@ class Orchestrator:
         resume: tuple[RunState, list[str]] | None = None,
         event_log: str | None = "events.jsonl",
         persist_state: bool = True,
+        docx: bool = False,
+        theme: str = DEFAULT_THEME,
+        master: bool = False,
     ) -> None:
         self.provider = provider
         self.registry = registry or Registry()
@@ -234,11 +251,13 @@ class Orchestrator:
         self.ask = ask
         self.memory = memory
         self.pdf = pdf
+        self.docx = docx
+        self.theme = theme
         self.resumed = resume is not None
         if resume:
             self.state, self.completed = resume
         else:
-            self.state = RunState(job_text=job_text, cv_text=cv_text, run_dir=run_dir, lang=self.registry.lang)
+            self.state = RunState(job_text=job_text, cv_text=cv_text, run_dir=run_dir, lang=self.registry.lang, master=master)
             self.completed: list[str] = []
         self.tasks: list[Task] = []
         self.scope = 0  # loop round for checkpoint keys, never restored
@@ -246,14 +265,15 @@ class Orchestrator:
 
     @classmethod
     def resume(cls, run_dir: Path, provider: Provider, ask: AskFn, bus: EventBus | None = None,
-               memory: LessonStore | None = None, pdf: bool = False) -> "Orchestrator":
+               memory: LessonStore | None = None, pdf: bool = False,
+               docx: bool = False, theme: str = DEFAULT_THEME) -> "Orchestrator":
         """Rebuilds a run from work/state.json. Raises persist.StateError when it cannot."""
         data = persist.read(run_dir)
         if data.get("status") == "done":
             raise persist.StateError("Bu çalıştırma zaten bitmiş, devam ettirilecek bir şey yok.")
         state, completed = persist.restore(run_dir, data)
         registry = Registry(lang=state.lang)
-        return cls(provider, run_dir, state.job_text, state.cv_text, ask, bus, registry, memory, pdf, (state, completed))
+        return cls(provider, run_dir, state.job_text, state.cv_text, ask, bus, registry, memory, pdf, (state, completed), docx=docx, theme=theme)
 
     # ---- checkpoints (used by workflow nodes) ----
     def is_done(self, key: str) -> bool:
@@ -345,7 +365,7 @@ class Orchestrator:
             self.bus.publish("run_started", provider=self.provider.name, run_dir=str(self.state.run_dir))
         self.save("running")
         try:
-            career_flow(self.pdf).run(self)
+            career_flow(self.pdf, self.docx).run(self)
         except RunPaused as e:
             self.save("paused", str(e))  # a sibling step may have saved "running" after the pause
             raise

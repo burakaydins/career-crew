@@ -8,10 +8,12 @@ import tempfile
 from pathlib import Path
 
 from rich.console import Console
+from rich.markup import escape
 from rich.prompt import Confirm, Prompt
 from rich.table import Table
 
-from app import interview, replay
+from app import interview, pool, replay, tracker
+from app.markdown import DEFAULT_THEME, THEMES
 from app.events import Event, EventBus
 from app.fetch import FetchError, fetch_job, is_url
 from app.inputs import ACCEPTED, InputError, read_input
@@ -112,6 +114,8 @@ class Renderer:
                 console.print(f"{self.name(e.agent)}: [yellow]limit doldu, süreç duraklatıldı[/]")
             case "pdf":
                 console.print(f"{self.name('code')}: PDF hazır: {', '.join(d['files'])}")
+            case "docx":
+                console.print(f"{self.name('code')}: DOCX hazır: {', '.join(d['files'])}")
             case "lessons_proposed":
                 pass  # shown after the run, together with the question
             case "loop_iteration":
@@ -179,6 +183,8 @@ def show_job(job: dict) -> None:
 def make_ask(auto_yes: bool):
     def ask(gate: str, state: RunState) -> str | None:
         show_job(state.job)
+        if state.master:
+            console.print(escape(pool.select(state.cv_text, state.job).summary()))
         if auto_yes or not sys.stdin.isatty():
             console.print("[dim]🙋 İlan okuması otomatik onaylandı.[/]")
             return None
@@ -192,8 +198,12 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
     p = argparse.ArgumentParser(prog="career-crew", description="Çok ajanlı iş başvurusu asistanı.")
     p.add_argument("--ilan", help="İş ilanı: dosya (.md, .txt, .pdf, .docx, .png, .jpg) ya da http(s) adresi")
     p.add_argument("--cv", type=Path, help="CV (.md, .txt, .pdf, .docx, .png, .jpg)")
+    p.add_argument("--master", action="store_true",
+                   help="CV bir havuz: tüm geçmişin; ilana uyan maddeler yazardan önce kodla seçilir")
     p.add_argument("--devam", type=Path, metavar="KLASÖR", help="Duraklayan ya da yarıda kalan çalıştırmayı sürdür (runs/...)")
     p.add_argument("--pdf", action="store_true", help="CV ve ön yazıyı PDF olarak da üret")
+    p.add_argument("--docx", action="store_true", help="CV ve ön yazıyı Word (DOCX) olarak da üret")
+    p.add_argument("--tema", default=DEFAULT_THEME, choices=THEMES, help="PDF ve DOCX görünümü (varsayılan: klasik)")
     p.add_argument("--hafiza", type=Path, default=DEFAULT_DIR, help="Derslerin tutulduğu klasör (varsayılan: memory/)")
     add_provider_options(p)
     p.add_argument("--dil", default=DEFAULT_LANG, choices=LANGUAGES, help="Ajan promptlarının dili (varsayılan: tr)")
@@ -289,6 +299,62 @@ def lessons_main(argv: list[str]) -> int:
         return 2
 
 
+def applications_main(argv: list[str]) -> int:
+    p = argparse.ArgumentParser(prog="career-crew basvuru", description="Başvuru takip listesi (yalnızca bu bilgisayarda).")
+    p.add_argument("--hafiza", type=Path, default=DEFAULT_DIR, help="Listenin tutulduğu klasör (varsayılan: memory/)")
+    sub = p.add_subparsers(dest="komut", required=True)
+    sub.add_parser("listele", help="Başvuruları listele")
+    add = sub.add_parser("ekle", help="Listeye başvuru ekle")
+    add.add_argument("--klasor", type=Path, help="Şirket, pozisyon ve bağlantıyı bu çalıştırmadan al (runs/...)")
+    add.add_argument("--sirket", default="")
+    add.add_argument("--pozisyon", default="")
+    add.add_argument("--baglanti", default="")
+    add.add_argument("--not", dest="note", default="")
+    add.add_argument("--durum", default="taslak", choices=tracker.STATUSES)
+    status = sub.add_parser("durum", help="Durumu değiştir")
+    status.add_argument("id", type=int)
+    status.add_argument("durum", choices=tracker.STATUSES)
+    note = sub.add_parser("not", help="Notu değiştir")
+    note.add_argument("id", type=int)
+    note.add_argument("metin")
+    rm = sub.add_parser("sil", help="Listeden sil")
+    rm.add_argument("id", type=int)
+    args = p.parse_args(argv)
+    board = tracker.Tracker(args.hafiza)
+    try:
+        if args.komut == "listele":
+            rows = board.all()
+            if not rows:
+                console.print("Listede başvuru yok.")
+                return 0
+            table = Table("No", "Şirket", "Pozisyon", "Durum", "Tarih", "Not")
+            for r in rows:
+                table.add_row(str(r["id"]), *(escape(x) for x in (
+                    r["company"], r["position"], tracker.LABELS.get(r["status"], r["status"]), r["date"], r["note"])))
+            console.print(table)
+            return 0
+        if args.komut == "ekle":
+            values = tracker.from_run(args.klasor) if args.klasor else {}
+            typed = {"company": args.sirket, "position": args.pozisyon, "url": args.baglanti, "note": args.note}
+            values.update({k: v for k, v in typed.items() if v})  # what was typed wins over the run
+            console.print(f"Eklendi (no: {board.add(**values, status=args.durum)})")
+            return 0
+        if args.komut == "durum":
+            found = board.set_status(args.id, args.durum)
+        elif args.komut == "not":
+            found = board.set_note(args.id, args.metin)
+        else:
+            found = board.delete(args.id)
+        if not found:
+            console.print(f"[red]Listede bu numara yok: {args.id}[/]")
+            return 1
+        console.print("Tamam.")
+        return 0
+    except tracker.TrackerError as e:
+        console.print(f"[red]{escape(str(e))}[/]")
+        return 2
+
+
 def replay_main(argv: list[str]) -> int:
     p = argparse.ArgumentParser(prog="career-crew replay", description="Bitmiş bir çalıştırmayı terminalde yeniden oynat.")
     p.add_argument("klasor", type=Path, metavar="KLASÖR", help="Çalıştırma klasörü (runs/...)")
@@ -359,8 +425,6 @@ class InterviewRenderer(Renderer):
 
 
 def interview_main(argv: list[str]) -> int:
-    from rich.markup import escape
-
     p = argparse.ArgumentParser(prog="career-crew mulakat", description="Bitmiş bir çalıştırmanın CV'sine göre deneme mülakatı yap.")
     p.add_argument("klasor", type=Path, metavar="KLASÖR", help="Çalıştırma klasörü (runs/...)")
     add_provider_options(p)
@@ -428,6 +492,8 @@ def main(argv: list[str] | None = None) -> int:
         return web_main(argv[1:])
     if argv and argv[0] == "ders":
         return lessons_main(argv[1:])
+    if argv and argv[0] == "basvuru":
+        return applications_main(argv[1:])
     args = parse_args(argv)
     try:
         provider = make_provider(args.mod, 0.0 if args.hizli else 0.6, **provider_options(args))
@@ -448,7 +514,8 @@ def main(argv: list[str] | None = None) -> int:
             console.print(f"[red]Klasör bulunamadı: {args.devam}[/]")
             return 2
         try:
-            orch = Orchestrator.resume(args.devam, provider, make_ask(args.evet), bus, memory=store, pdf=args.pdf)
+            orch = Orchestrator.resume(args.devam, provider, make_ask(args.evet), bus, memory=store, pdf=args.pdf,
+                                      docx=args.docx, theme=args.tema)
         except StateError as e:
             console.print(f"[red]{e}[/]")
             return 2
@@ -500,6 +567,9 @@ def main(argv: list[str] | None = None) -> int:
             registry=registry,
             memory=store,
             pdf=args.pdf,
+            docx=args.docx,
+            theme=args.tema,
+            master=args.master,
         )
         if job_url:
             bus.publish("job_fetched", None, url=job_url, text=texts["ilan"], path=str(run_dir / "inputs" / "ilan_metin.md"))

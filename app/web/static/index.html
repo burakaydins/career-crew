@@ -62,7 +62,16 @@
           </select>
         </label>
         <label class="check"><input type="checkbox" id="auto-yes"> İlan okumasını sorma, otomatik onayla</label>
+        <label class="check"><input type="checkbox" id="master"> CV'm bir havuz: ilana uyan maddeleri seç</label>
         <label class="check"><input type="checkbox" id="pdf"> CV ve ön yazıyı PDF olarak da üret</label>
+        <label class="check"><input type="checkbox" id="docx"> Word (DOCX) olarak da üret</label>
+        <label>Görünüm
+          <select id="theme">
+            <option value="klasik">Klasik</option>
+            <option value="sade">Sade</option>
+            <option value="modern">Modern</option>
+          </select>
+        </label>
         <p id="mock-note" class="hint" hidden>mock modu hazır senaryoyu oynatır, ajanlar her zaman Türkçe konuşur.</p>
       </div>
       <p id="form-error" class="error" role="alert" hidden></p>
@@ -81,6 +90,17 @@
         </select>
       </label>
       <ul id="history-list" class="files"></ul>
+    </section>
+    <section id="board-box" class="card" hidden>
+      <h2>Başvurularım</h2>
+      <p class="hint">Yalnızca bu bilgisayarda tutulur, hiçbir yere gönderilmez ve ajanlara verilmez. Geçmiş çalıştırmalardaki "listeye ekle" düğmesiyle ya da buradan ekle.</p>
+      <ul id="board-list" class="files"></ul>
+      <form id="board-add" class="board-add">
+        <input type="text" id="board-company" placeholder="Şirket" aria-label="Şirket">
+        <input type="text" id="board-position" placeholder="Pozisyon" aria-label="Pozisyon">
+        <button type="submit" class="link">ekle</button>
+      </form>
+      <p id="board-error" class="error" role="alert" hidden></p>
     </section>
     <section id="lessons-box" class="card" hidden>
       <h2>Kayıtlı dersler</h2>

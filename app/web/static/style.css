@@ -150,3 +150,6 @@ label.inline { display: inline-flex; gap: .5rem; align-items: center; font-size:
 .msg.me { margin-left: 2rem; }
 .msg .framing { color: var(--accent); margin-top: .4rem; }
 #iv-done { margin-top: 1rem; display: flex; gap: .75rem; }
+
+.board-add { display: flex; gap: .5rem; align-items: center; margin-top: .6rem; flex-wrap: wrap; }
+#board-list li span { flex: 1; }

@@ -29,7 +29,8 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 from app.events import Event, EventBus
 from app.fetch import FetchError, fetch_job, is_url
 from app.inputs import MAX_BYTES, InputError, check_upload, read_input
-from app import interview as interview_mod, persist, replay as replay_mod
+from app import interview as interview_mod, persist, pool, replay as replay_mod, tracker
+from app.markdown import DEFAULT_THEME, THEMES
 from app.memory import LessonStore, MemoryError_
 from app.orchestrator import Orchestrator, RunFailed, RunPaused, create_run_dir
 from app.providers.mock import MOCK_ANSWERS
@@ -126,16 +127,18 @@ class RunManager:
     def active(self) -> WebRun | None:
         return next((r for r in self.runs.values() if not r.finished and not r.replay), None)
 
-    def start(self, tmp: Path, files: dict[str, Path], lang: str, auto_yes: bool, pdf: bool = False) -> WebRun:
+    def start(self, tmp: Path, files: dict[str, Path], lang: str, auto_yes: bool, pdf: bool = False,
+              docx: bool = False, theme: str = DEFAULT_THEME, master: bool = False) -> WebRun:
         with self.lock:
             if self.active():
                 raise HTTPException(409, "Zaten çalışan bir süreç var, bitmesini bekleyin")
             run = WebRun(uuid.uuid4().hex[:12])
             self.runs[run.id] = run
-        threading.Thread(target=self._work, args=(run, tmp, files, lang, auto_yes, pdf), daemon=True).start()
+        threading.Thread(target=self._work, args=(run, tmp, files, lang, auto_yes, pdf, docx, theme, master), daemon=True).start()
         return run
 
-    def _work(self, run: WebRun, tmp: Path, files: dict[str, Path], lang: str, auto_yes: bool, pdf: bool = False) -> None:
+    def _work(self, run: WebRun, tmp: Path, files: dict[str, Path], lang: str, auto_yes: bool, pdf: bool = False,
+              docx: bool = False, theme: str = DEFAULT_THEME, master: bool = False) -> None:
         bus = EventBus()
         bus.subscribe(run.collect)
         try:
@@ -156,7 +159,7 @@ class RunManager:
             orch = Orchestrator(
                 provider=self.provider, run_dir=run_dir, job_text=texts["ilan"], cv_text=texts["cv"],
                 ask=self._make_ask(run, bus, auto_yes), bus=bus, registry=registry,
-                memory=self.memory, pdf=pdf,
+                memory=self.memory, pdf=pdf, docx=docx, theme=theme, master=master,
             )
             if files["ilan"].suffix == ".url":
                 bus.publish("job_fetched", None, url=files["ilan"].read_text(encoding="utf-8").strip(), text=texts["ilan"])
@@ -279,7 +282,7 @@ class RunManager:
                     out.append({"dir": d.name, "title": data["state"].get("job", {}).get("title", ""), "note": data.get("note", "")})
         return out
 
-    def resume(self, name: str, pdf: bool = False) -> WebRun:
+    def resume(self, name: str, pdf: bool = False, docx: bool = False, theme: str = DEFAULT_THEME) -> WebRun:
         if not RUN_DIR_NAME.match(name) or name in (".", ".."):
             raise HTTPException(400, "Geçersiz klasör adı")
         run_dir = self.runs_dir / name
@@ -289,7 +292,7 @@ class RunManager:
         run = WebRun(uuid.uuid4().hex[:12])
         bus.subscribe(run.collect)
         try:
-            orch = Orchestrator.resume(run_dir, self.provider, self._make_ask(run, bus, False), bus, memory=self.memory, pdf=pdf)
+            orch = Orchestrator.resume(run_dir, self.provider, self._make_ask(run, bus, False), bus, memory=self.memory, pdf=pdf, docx=docx, theme=theme)
         except persist.StateError as e:
             raise HTTPException(400, str(e)) from e
         # Show the earlier conversation again, then continue it.
@@ -324,19 +327,25 @@ class RunManager:
     def _make_ask(self, run: WebRun, bus: EventBus, auto_yes: bool):
         def ask(gate: str, state) -> str | None:
             run.job = state.job
+            chosen = pool.select(state.cv_text, state.job).summary() if state.master else None
             if auto_yes:
-                bus.publish("job_review", None, gate=gate, job=state.job, auto=True)
+                bus.publish("job_review", None, gate=gate, job=state.job, auto=True, pool=chosen)
                 return None
             run.gate_answer = None
             run.gate_ready.clear()
             run.gate_open = True  # before the event, so a fast click cannot beat it
-            bus.publish("job_review", None, gate=gate, job=state.job, auto=False)
+            bus.publish("job_review", None, gate=gate, job=state.job, auto=False, pool=chosen)
             if not run.gate_ready.wait(GATE_TIMEOUT_SECONDS):
                 run.gate_open = False
                 raise RunFailed("İlan onayı beklenirken zaman aşımı (30 dk)")
             run.gate_open = False
             return run.gate_answer
         return ask
+
+
+def theme_of(value) -> str:
+    """An unknown or missing theme means the default: it only changes colours."""
+    return value if isinstance(value, str) and value in THEMES else DEFAULT_THEME
 
 
 def create_app(provider, runs_dir: Path = Path("runs"), mode: str = "mock", lang: str = DEFAULT_LANG,
@@ -373,7 +382,7 @@ def create_app(provider, runs_dir: Path = Path("runs"), mode: str = "mock", lang
 
     @app.post("/api/runs")
     async def create_run(request: Request):
-        form = await request.form(max_files=2, max_fields=8)
+        form = await request.form(max_files=2, max_fields=16)
         run_lang = str(form.get("lang") or lang)
         if run_lang not in LANGUAGES:
             raise HTTPException(400, "Desteklenmeyen dil")
@@ -410,7 +419,9 @@ def create_app(provider, runs_dir: Path = Path("runs"), mode: str = "mock", lang
                 else:
                     raise HTTPException(400, f"{'İlan' if kind == 'ilan' else 'CV'} eksik: dosya yükleyin ya da metin yapıştırın")
                 files[kind] = path
-            run = manager.start(tmp, files, run_lang, str(form.get("auto_yes")) == "1", str(form.get("pdf")) == "1")
+            run = manager.start(tmp, files, run_lang, str(form.get("auto_yes")) == "1", str(form.get("pdf")) == "1",
+                                str(form.get("docx")) == "1", theme_of(form.get("theme")),
+                                str(form.get("master")) == "1")
         except BaseException:
             shutil.rmtree(tmp, ignore_errors=True)
             raise
@@ -544,7 +555,70 @@ def create_app(provider, runs_dir: Path = Path("runs"), mode: str = "mock", lang
         name = body.get("dir") if isinstance(body, dict) else None
         if not isinstance(name, str):
             raise HTTPException(400, "dir gerekli")
-        return {"id": manager.resume(name, bool(body.get("pdf"))).id}
+        return {"id": manager.resume(name, bool(body.get("pdf")), bool(body.get("docx")), theme_of(body.get("theme"))).id}
+
+    board = tracker.Tracker(memory_dir) if memory_dir else None
+
+    def need_board() -> tracker.Tracker:
+        if board is None:
+            raise HTTPException(404, "Başvuru listesi kapalı")
+        return board
+
+    async def json_object(request: Request) -> dict:
+        try:
+            body = await request.json()
+        except ValueError:
+            raise HTTPException(400, "Geçersiz istek")
+        if not isinstance(body, dict):
+            raise HTTPException(400, "Geçersiz istek")
+        return body
+
+    @app.get("/api/applications")
+    def applications():
+        try:
+            return need_board().all()
+        except tracker.TrackerError as e:
+            raise HTTPException(500, str(e))
+
+    @app.post("/api/applications")
+    async def add_application(request: Request):
+        body, store = await json_object(request), need_board()
+        try:
+            if name := body.get("dir"):
+                if not isinstance(name, str) or not RUN_DIR_NAME.match(name) or name in (".", ".."):
+                    raise HTTPException(400, "Geçersiz klasör")
+                values = tracker.from_run(runs_dir / name)
+            else:
+                values = {k: str(body.get(k) or "") for k in ("company", "position", "url", "note")}
+            return {"id": store.add(**values)}
+        except tracker.TrackerError as e:
+            raise HTTPException(400, str(e))
+
+    @app.patch("/api/applications/{app_id}")
+    async def update_application(app_id: int, request: Request):
+        body, store = await json_object(request), need_board()
+        try:
+            if "status" in body:
+                found = store.set_status(app_id, str(body["status"]))
+            elif "note" in body:
+                found = store.set_note(app_id, str(body["note"]))
+            else:
+                raise HTTPException(400, "status ya da note gerekli")
+        except tracker.TrackerError as e:
+            raise HTTPException(400, str(e))
+        if not found:
+            raise HTTPException(404, "Listede bu başvuru yok")
+        return {"ok": True}
+
+    @app.delete("/api/applications/{app_id}")
+    def delete_application(app_id: int):
+        try:
+            found = need_board().delete(app_id)
+        except tracker.TrackerError as e:
+            raise HTTPException(500, str(e))
+        if not found:
+            raise HTTPException(404, "Listede bu başvuru yok")
+        return {"ok": True}
 
     def need_memory() -> LessonStore:
         if memory is None:
